@@ -4,6 +4,12 @@ Oniums 的个人博客，使用 Hexo 和 Butterfly 构建，通过 GitHub Pages 
 
 AI 协作与交付规则见 [AGENTS.md](AGENTS.md)，配套入口为 [CLAUDE.md](CLAUDE.md)。自 2026-09-10 起，写博客默认完成脱敏、页面检查、提交、推送和线上验证，不重复询问发布；明确要求仅草稿、仅大纲、先审阅或不推送时，遵守更窄范围。
 
+## 许可
+
+本仓库采用混合许可，见根目录 [LICENSE](LICENSE)。七个工程工具及必要支持文件中的自有代码采用 [MIT](source/tools/licensing/LICENSE.txt)，仅限 [逐文件清单](source/tools/licensing/scope.json)；[许可页](source/tools/licensing/index.html) 提供可读范围说明，[第三方声明](source/tools/licensing/third-party-notices.txt) 记录依赖、公开测试资料与参考来源。网站入口为 [/tools/licensing/](https://oniums.github.io/tools/licensing/)。
+
+博客文章继续采用 CC BY-NC-SA 4.0；主题、图片、字体、头像／天气工具及未列明内容不纳入此次授权。package.json 不声明全仓库 MIT。`npm run prepare-pages` 同步后自动检查许可链接、清单依赖及发布副本一致性。
+
 ## 本地使用
 
 ```bash

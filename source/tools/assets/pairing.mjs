@@ -1,7 +1,8 @@
 import { parsePairing } from "./calculations.mjs";
 import { el, put, message, copyText } from "./common.mjs";
 
-// 公开 Matter 开发示例；不包含用户或生产设备数据。
+// 公开 Matter 开发示例，保留 Project CHIP 来源及 Apache-2.0；非用户或生产设备数据。
+// 详见 ../licensing/third-party-notices.txt；MIT 仅涵盖本文件的自有实现。
 const example = "MT:Y.K9042C00KA0648G00";
 let current = null;
 let imageReady = false;

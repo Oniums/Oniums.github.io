@@ -1,0 +1,140 @@
+{
+  "license": "MIT",
+  "copyright": "Copyright (c) 2026 Oniums",
+  "scope": "Only own code in the exact files below; third-party materials retain their original licenses. No directory-wide or repository-wide grant.",
+  "thirdPartyNotice": "source/tools/licensing/third-party-notices.txt",
+  "sourceFiles": [
+    {
+      "source": "source/tools/matter-pairing/index.html",
+      "published": "tools/matter-pairing/index.html"
+    },
+    {
+      "source": "source/tools/bytes/index.html",
+      "published": "tools/bytes/index.html"
+    },
+    {
+      "source": "source/tools/power/index.html",
+      "published": "tools/power/index.html"
+    },
+    {
+      "source": "source/tools/firmware-diff/index.html",
+      "published": "tools/firmware-diff/index.html"
+    },
+    {
+      "source": "source/tools/log-timeline/index.html",
+      "published": "tools/log-timeline/index.html"
+    },
+    {
+      "source": "source/tools/thread-dataset/index.html",
+      "published": "tools/thread-dataset/index.html"
+    },
+    {
+      "source": "source/tools/serial/index.html",
+      "published": "tools/serial/index.html"
+    },
+    {
+      "source": "source/tools/assets/calculations.mjs",
+      "published": "tools/assets/calculations.mjs"
+    },
+    {
+      "source": "source/tools/assets/common.mjs",
+      "published": "tools/assets/common.mjs"
+    },
+    {
+      "source": "source/tools/assets/tools.css",
+      "published": "tools/assets/tools.css"
+    },
+    {
+      "source": "source/tools/assets/pairing.mjs",
+      "published": "tools/assets/pairing.mjs"
+    },
+    {
+      "source": "source/tools/assets/bytes.mjs",
+      "published": "tools/assets/bytes.mjs"
+    },
+    {
+      "source": "source/tools/assets/power.mjs",
+      "published": "tools/assets/power.mjs"
+    },
+    {
+      "source": "source/tools/assets/binary-core.mjs",
+      "published": "tools/assets/binary-core.mjs"
+    },
+    {
+      "source": "source/tools/assets/binary-worker.mjs",
+      "published": "tools/assets/binary-worker.mjs"
+    },
+    {
+      "source": "source/tools/assets/binary.mjs",
+      "published": "tools/assets/binary.mjs"
+    },
+    {
+      "source": "source/tools/assets/timeline-core.mjs",
+      "published": "tools/assets/timeline-core.mjs"
+    },
+    {
+      "source": "source/tools/assets/timeline.mjs",
+      "published": "tools/assets/timeline.mjs"
+    },
+    {
+      "source": "source/tools/assets/dataset-core.mjs",
+      "published": "tools/assets/dataset-core.mjs"
+    },
+    {
+      "source": "source/tools/assets/dataset.mjs",
+      "published": "tools/assets/dataset.mjs"
+    },
+    {
+      "source": "source/tools/assets/serial-core.mjs",
+      "published": "tools/assets/serial-core.mjs"
+    },
+    {
+      "source": "source/tools/assets/serial-port.mjs",
+      "published": "tools/assets/serial-port.mjs"
+    },
+    {
+      "source": "source/tools/assets/serial-save.mjs",
+      "published": "tools/assets/serial-save.mjs"
+    },
+    {
+      "source": "source/tools/assets/serial-experiment.mjs",
+      "published": "tools/assets/serial-experiment.mjs"
+    },
+    {
+      "source": "source/tools/assets/serial.mjs",
+      "published": "tools/assets/serial.mjs"
+    },
+    {
+      "source": "source/tools/assets/serial.css",
+      "published": "tools/assets/serial.css"
+    },
+    {
+      "source": "source/tools/licensing/index.html",
+      "published": "tools/licensing/index.html"
+    },
+    {
+      "source": "source/tools/licensing/scope.json",
+      "published": "tools/licensing/scope.json"
+    }
+  ],
+  "supportFiles": [
+    "tools/test-toolbox.mjs",
+    "tools/test-analysis-tools.mjs",
+    "tools/test-serial.mjs",
+    "tools/test-serial-experiment.mjs",
+    "tools/test-serial-browser.mjs",
+    "tools/sync-pages-output.mjs",
+    "tools/check-toolbox-licenses.mjs"
+  ],
+  "exceptions": [
+    {
+      "files": [
+        "source/tools/assets/pairing.mjs",
+        "tools/assets/pairing.mjs",
+        "tools/test-toolbox.mjs"
+      ],
+      "material": "Public Matter example values and SDK-derived test vectors, including locally modified invalid/extended variants; Project CHIP Authors, Apache-2.0. Own implementation and test harness only are MIT."
+    }
+  ],
+  "excluded": "All unlisted files; in particular vendor libraries, blog articles, themes, images, fonts, avatar/weather tools, playgrounds, the toolbox index, package manifests and general site build/check scripts other than the two named support scripts."
+}

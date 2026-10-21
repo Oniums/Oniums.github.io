@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { parsePairing, manualFromFields, verhoeff, decodeBase38, parseBytes, inspectBytes, flipBit, hexBytes, powerBudget } from "../source/tools/assets/calculations.mjs";
 
-// 仅使用公开 SDK 向量与构造数据，禁止加入设备现场凭据。
+// 自有测试代码采用 MIT；公开 SDK 向量及其变体保留 Project CHIP Authors 的 Apache-2.0。
+// 来源及完整许可见 source/tools/licensing/third-party-notices.txt；不含设备现场凭据。
 test("公开 QR 与手动码向量", () => {
   const qr = parsePairing("MT:Y.K9042C00KA0648G00");
   assert.equal(qr.manual, "34970112332");

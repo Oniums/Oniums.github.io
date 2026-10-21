@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>工程工具许可与范围 · Oniums</title>
+<link rel="canonical" href="https://oniums.github.io/tools/licensing/">
+<link rel="stylesheet" href="/tools/assets/tools.css">
+</head><body><header><a class="brand" href="/tools/">Oniums 工具箱</a></header>
+<main id="main"><section class="intro"><h1>工程工具许可与范围</h1>
+<p>下列七个工具及必要支持文件中的自有代码采用 MIT：Matter 配对码、字节与位域转换、低功耗预算、固件对比、日志时间线、Thread Dataset、Web Serial 串口调试。</p>
+<p>Copyright (c) 2026 Oniums。允许商用、修改、再分发及闭源集成，须在软件副本或实质部分中保留版权声明与完整许可文本；软件按原样提供，不作担保。具体条款以完整 MIT 文本为准。</p>
+<p><a href="LICENSE.txt">完整 MIT 文本</a> · <a href="scope.json">精确授权清单（JSON）</a> · <a href="third-party-notices.txt">第三方声明与资料来源</a></p></section>
+<section class="bottom-note"><h2>范围与例外</h2>
+<p>本授权仅覆盖下表列明文件中的自有代码。未列明文件、目录中未来新增文件、链接目标及加载的第三方资源不会自动纳入授权。共享模块和样式被其他页面使用，不扩大那些页面的许可范围。</p>
+<p>博客文章继续采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>。第三方库、主题、图片、字体、头像／天气工具、工具箱总览、配网播放器、雷达和其他项目不纳入本次 MIT 授权。页面使用的站点头像也不在授权范围内。</p>
+<p>qrcode-generator 保留 Kazuhiko Arase 的 <a href="../assets/vendor/LICENSE.txt">原 MIT 许可</a>。Matter 示例及 SDK 测试向量保留 Project CHIP 来源及 <a href="apache-2.0.txt">Apache-2.0</a>，包括本地构造的变体；不把这些资料改署名为 Oniums 原创。OpenThread 是协议参考；MCUscope 是功能思路和文本格式参考。详见第三方声明。</p></section>
+<section class="bottom-note"><h2>源码与发布副本逐文件清单</h2>
+<p>路径相对仓库根目录；source/tools 为维护源，tools 为构建流程复制的发布文件。以下清单不含 vendor。pairing.mjs 内示例资料的例外同时适用于其发布副本。</p>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>源码</th><th>发布副本</th></tr></thead><tbody>
+<tr><td><code>source/tools/matter-pairing/index.html</code></td><td><code>tools/matter-pairing/index.html</code></td></tr>
+<tr><td><code>source/tools/bytes/index.html</code></td><td><code>tools/bytes/index.html</code></td></tr>
+<tr><td><code>source/tools/power/index.html</code></td><td><code>tools/power/index.html</code></td></tr>
+<tr><td><code>source/tools/firmware-diff/index.html</code></td><td><code>tools/firmware-diff/index.html</code></td></tr>
+<tr><td><code>source/tools/log-timeline/index.html</code></td><td><code>tools/log-timeline/index.html</code></td></tr>
+<tr><td><code>source/tools/thread-dataset/index.html</code></td><td><code>tools/thread-dataset/index.html</code></td></tr>
+<tr><td><code>source/tools/serial/index.html</code></td><td><code>tools/serial/index.html</code></td></tr>
+<tr><td><code>source/tools/assets/calculations.mjs</code></td><td><code>tools/assets/calculations.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/common.mjs</code></td><td><code>tools/assets/common.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/tools.css</code></td><td><code>tools/assets/tools.css</code></td></tr>
+<tr><td><code>source/tools/assets/pairing.mjs</code></td><td><code>tools/assets/pairing.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/bytes.mjs</code></td><td><code>tools/assets/bytes.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/power.mjs</code></td><td><code>tools/assets/power.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/binary-core.mjs</code></td><td><code>tools/assets/binary-core.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/binary-worker.mjs</code></td><td><code>tools/assets/binary-worker.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/binary.mjs</code></td><td><code>tools/assets/binary.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/timeline-core.mjs</code></td><td><code>tools/assets/timeline-core.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/timeline.mjs</code></td><td><code>tools/assets/timeline.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/dataset-core.mjs</code></td><td><code>tools/assets/dataset-core.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/dataset.mjs</code></td><td><code>tools/assets/dataset.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/serial-core.mjs</code></td><td><code>tools/assets/serial-core.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/serial-port.mjs</code></td><td><code>tools/assets/serial-port.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/serial-save.mjs</code></td><td><code>tools/assets/serial-save.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/serial-experiment.mjs</code></td><td><code>tools/assets/serial-experiment.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/serial.mjs</code></td><td><code>tools/assets/serial.mjs</code></td></tr>
+<tr><td><code>source/tools/assets/serial.css</code></td><td><code>tools/assets/serial.css</code></td></tr>
+<tr><td><code>source/tools/licensing/index.html</code></td><td><code>tools/licensing/index.html</code></td></tr>
+<tr><td><code>source/tools/licensing/scope.json</code></td><td><code>tools/licensing/scope.json</code></td></tr>
+</tbody></table></div></section>
+<section class="bottom-note"><h2>必要支持文件</h2><ul>
+<li><code>tools/test-toolbox.mjs</code></li>
+<li><code>tools/test-analysis-tools.mjs</code></li>
+<li><code>tools/test-serial.mjs</code></li>
+<li><code>tools/test-serial-experiment.mjs</code></li>
+<li><code>tools/test-serial-browser.mjs</code></li>
+<li><code>tools/sync-pages-output.mjs</code></li>
+<li><code>tools/check-toolbox-licenses.mjs</code></li>
+</ul><p>这些 tools/*.mjs 是仓库中的原始脚本，不是 source/tools 的发布副本。test-toolbox.mjs 的 MIT 仅涵盖自有测试框架与断言代码，SDK 向量例外见第三方声明。通用站点构建脚本、配置和 package.json 不在清单内。</p></section>
+<section class="bottom-note"><h2>复用时携带什么</h2><p>携带自有代码时保留完整 MIT 文本及版权声明，并附上范围清单与第三方声明以避免混淆。包含二维码库时另保留其原版权和 MIT；包含 Matter 示例或测试资料时另携带 Apache-2.0 文本及对应来源声明。第三方材料不能因相邻文件采用 MIT 就改为 Oniums 的 MIT。</p></section>
+</main><footer><a href="/tools/">返回工具箱</a><span>更新日期：2026-10-21</span></footer></body></html>

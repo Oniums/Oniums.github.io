@@ -1,0 +1,24 @@
+Oniums.github.io — mixed-license repository / 混合许可索引
+
+This file is an index, not a repository-wide license grant.
+本仓库没有统一采用 MIT；不能根据任一子目录许可推断全仓库许可。
+
+1. 七个工程工具的自有代码及明确列出的支持文件：MIT。
+   完整许可：source/tools/licensing/LICENSE.txt
+   精确授权清单：source/tools/licensing/scope.json
+   可读范围说明：source/tools/licensing/index.html
+   第三方及测试资料例外：source/tools/licensing/third-party-notices.txt
+   网站入口：https://oniums.github.io/tools/licensing/
+   tools/ 中仅清单逐项列出的发布副本与支持文件适用；不按目录递归授权。
+
+2. 博客文章：保持现有 CC BY-NC-SA 4.0。
+   https://creativecommons.org/licenses/by-nc-sa/4.0/
+   引用的第三方内容仍遵守原许可及来源声明。
+
+3. 第三方库、主题、图片、字体、头像／天气工具及其他未列明内容：
+   不纳入此次 MIT 授权。保留各自已有许可、版权和来源说明；
+   没有明确许可的内容不会因此获得新的许可。
+
+复用工程工具时，请保留 Oniums 版权、完整 MIT 文本，以及所携带的
+第三方材料对应的版权、许可和来源声明。链接到文章、播放器、图片
+或其他项目不授予这些资源 MIT 许可。
