@@ -8,6 +8,7 @@ const requiredFiles = [
   "about/index.html",
   "experience/index.html",
   "projects/index.html",
+  "open-source/index.html",
   "lab/index.html",
   "tools/index.html",
   "tools/matter-pairing/index.html",
@@ -255,6 +256,13 @@ function resolveLocalReference(htmlFile, reference) {
   }
 
   return path.extname(candidate) ? candidate : path.join(candidate, "index.html");
+}
+
+for (const name of readdirSync("source/_posts").filter(name => name.endsWith(".md"))) {
+  const slug = path.basename(name, ".md");
+  const media = "playground/article-films/" + slug;
+  requiredFiles.push(media + ".mp4", media + ".jpg");
+  requiredContent.push({ file: "posts/" + slug + "/index.html", marker: 'src="/' + media + '.mp4"' });
 }
 
 const missingRequired = requiredFiles.filter(

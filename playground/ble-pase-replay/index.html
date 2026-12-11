@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>BLE 已连接，配网卡在哪里？ · Oniums Lab</title>
+<link rel="stylesheet" href="replay.css">
+<script defer src="replay.js"></script>
+</head>
+<body>
+<header><strong>Oniums <span>Lab</span></strong><a href="/posts/matter-ble-connected-stale-discovery-pase-analysis/">← 返回原文</a></header>
+<main>
+<h1>BLE 已连接，<br>配网卡在哪里？</h1>
+<p class="intro">恢复出厂后，手机再次添加配件。设备串口已经显示连接成功，家庭 App 却还在等待。</p>
+<noscript>回放需要 JavaScript。可通过页首链接阅读完整图文。</noscript>
+<section id="replay" hidden aria-label="交互故障回放">
+<nav id="chapters" aria-label="选择场景"><button>设备串口</button><button>手机日志</button><button>旧地址重试</button></nav>
+<div class="scope">
+<div class="scope-head"><span>信号路径</span><span id="time"></span></div>
+<div class="circuit" id="circuit">
+<div class="origin"><div class="phone" aria-hidden="true"><i></i></div><b id="sender"></b></div>
+<div class="lanes">
+<div class="lane" id="ip"><span class="signal"><i></i></span><div><small id="ip-kind"></small><b id="ip-state"></b></div></div>
+<div class="lane" id="ble"><span class="signal"><i></i></span><div><small id="ble-kind"></small><b id="ble-state"></b></div></div>
+</div></div>
+<div class="scope-foot"><span id="trace"></span></div>
+</div>
+<div class="controls"><button id="play">连续播放</button><button id="back">上一步</button><button id="next">看手机日志 →</button></div>
+<article aria-live="polite" aria-atomic="true"><h2 id="heading"></h2><p id="detail"></p><a id="source">查看原文依据 ↗</a></article>
+<details id="repair"><summary>怎样减少再次发生的机会？</summary>
+<p>原文提出两个改动方向，效果仍待实机验证。先看重置前的服务撤销顺序。</p>
+<ol id="sequence"><li>进入重置状态，阻止开窗和重新发布。</li><li>保留旧网络与身份，发起撤销，等待异步结果。</li><li>收到完成应答后清理并重启。若等待超时，记录“撤销未确认”并继续重置。</li></ol>
+<div class="controls"><button id="simulate">演示撤销顺序</button><button id="timeout" hidden>模拟等待超时</button></div><p role="status" id="outcome"></p>
+<p>按键也可以在松手时判断短按档位，减少长按恢复出厂途中意外开窗。最后一个 Fabric 删除时也曾触发服务更新，这条路径需要单独检查。</p>
+<a href="/posts/matter-ble-connected-stale-discovery-pase-analysis/#六、怎样改更合理：松手判定，还是重置前撤销？">阅读设计取舍 ↗</a></details>
+</section>
+<footer>根据公开案例的脱敏时间线重绘。图中时间为相对观测时间，播放节奏已压缩。</footer>
+</main>
+</body></html>

@@ -8,6 +8,8 @@ top_img: false
 
 这里展示我负责或深度参与过的代表性工作。为了保持公开边界，项目使用功能描述，不展示公司名称、产品型号、私有源码和内部实现。
 
+个人维护的代码与工具收录在[开源项目栏目](/open-source/)。
+
 <div class="project-grid">
   <article class="project-card project-card-featured">
     <p class="project-kicker">SMART HOME · 2025 - 至今</p>

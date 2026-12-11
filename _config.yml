@@ -32,6 +32,8 @@ category_dir: categories
 code_dir: downloads/code
 i18n_dir: :lang
 skip_render:
+  - playground/article-films/**
+  - playground/ble-pase-replay/**
   - playground/commissioning/**
   - playground/radar/**
   - playground/presence/**

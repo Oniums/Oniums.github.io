@@ -1,0 +1,3 @@
+.article-replay-entry { display: flex; gap: .65rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.article-replay-entry a { border: 1px solid var(--btn-bg); border-radius: 6px; padding: .3rem .85rem; color: var(--font-color); }
+.article-replay-entry a:last-child { background: #20564b; border-color: #20564b; color: white; }
