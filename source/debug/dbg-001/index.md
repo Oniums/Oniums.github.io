@@ -38,5 +38,5 @@ description: 用时间线、调用链和证据分级定位嵌入式问题。
 
 ## 关联内容
 
-- [从日志到协议阶段：建立嵌入式排障的证据链](/posts/debugging-with-an-evidence-chain/)
+- [嵌入式排障中的日志时间线与异步回调](/posts/debugging-with-an-evidence-chain/)
 - [Debug Diary](/debug/)

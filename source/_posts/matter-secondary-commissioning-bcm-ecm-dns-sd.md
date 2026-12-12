@@ -1,5 +1,6 @@
 ---
-title: Matter 已配网设备为什么不再用 BLE？一次讲清 DNS-SD、BCM 与 ECM
+title: Matter 二次配网中的 DNS-SD 发现与 BCM、ECM 窗口
+description: 已联网的配件可以通过 IP 加入另一个 Fabric。新控制器如何找到它、该输入哪个配网码，取决于配网窗口的类型。
 date: 2026-08-19 10:00:00
 categories:
   - 无线协议
@@ -12,33 +13,15 @@ tags:
   - Bluetooth LE
 ---
 
-一台 Matter over Thread 设备已经加入生态 A。现在让它重新进入配网状态，再用生态 B 的 App 扫描机身二维码，设备没有重新发出 Bluetooth LE 配网广播，为什么仍然可能成功加入第二个 Fabric？
+已经接入 Thread 的 Matter 设备，可以留在原来的网络里，再加入另一个 Fabric。配网窗口打开后，新控制器通过 DNS-SD 找到设备，在现有 IP 网络上建立 PASE。即使扫的是机身二维码，也可以走这条路径。
 
-这个问题最容易产生两个误解：
-
-1. 扫描二维码就等于接下来一定使用 BLE；
-2. BLE 对应 Basic Commissioning，DNS-SD 对应 Enhanced Commissioning。
-
-两种理解都不准确。**BLE 与 DNS-SD 解决“怎样发现和连接设备”，BCM 与 ECM 解决“配网窗口使用哪一种 Passcode”。它们是两个不同维度。**
+这时该用机身上的原配网码，还是原管理员临时生成的新码，取决于设备开的是 Basic 还是 Enhanced 窗口。
 
 <!-- more -->
 
-本文从一台已接入 Thread 网络的传感器出发，说明首次配网、BCM 二次配网和 ECM 二次配网的差别，以及 Thread Border Router、手机、Hub 和二维码各自在流程中承担什么角色。
+## 首次配网和二次配网的区别
 
-本文只讨论“把已配网设备加入新的 Matter Fabric”。Matter Network Recovery、厂商私有 BLE OTA、产测和维护服务不在本文范围内，它们可能有独立的 BLE 行为。
-
-## 一句话结论
-
-对于已经加入至少一个 Matter Fabric、并已连接 Thread 或其他 IP 网络的设备：
-
-- 后续 Fabric 的配网发现应通过现有 IP 网络上的 DNS-SD；
-- 已配网设备不应重新通过 BLE 发布普通 commissioning announcement；
-- BCM 使用设备原始 Onboarding Payload，例如机身二维码或原手动码；
-- ECM 使用现有管理员临时生成的新 Passcode；
-- BCM 和 ECM 都可以通过 IP 建立 PASE，二维码本身不决定底层通道；
-- 新增 Matter Fabric 不等于切换 Thread 网络。
-
-可以把三个常见场景先压缩成下面这张表：
+下表比较三种常见情形。二次配网指已经加入至少一个 Fabric、仍在 IP 网络上的设备添加新管理员。网络恢复、厂商私有 BLE OTA、产测和维护服务另有各自的广播行为。
 
 | 场景 | 发现与连接通道 | 配对凭据 | 结果 |
 |---|---|---|---|
@@ -46,11 +29,11 @@ tags:
 | 已配网设备打开 Basic 窗口 | 现有 IP 网络上的 DNS-SD | 机身原二维码或手动码 | 新增一个 Fabric，通常保持原 operational network |
 | 现有管理员打开 Enhanced 窗口 | 现有 IP 网络上的 DNS-SD | 新生成的临时码 | 新增一个 Fabric，通常保持原 operational network |
 
-这只是三个常见工程场景，不是 Matter 对所有 commissioning flow 的完整分类。Matter Core Specification 还分别定义了 Standard、User-Intent、Custom 等产品交互流程，以及 discovery、commissioning channel、管理员辅助开窗等不同维度。
+Matter Core 还定义了 Standard、User-Intent、Custom 等产品交互流程。看具体产品时，除了用户怎样触发配网，还得查它采用的发现方式和开窗方法。
 
-## 先把两个维度彻底分开
+## 发现方式与配网码来源
 
-### 维度一：怎样发现并连接设备
+### 控制器怎样找到设备
 
 Matter Commissionable Node Discovery 可以使用多种技术：
 
@@ -66,9 +49,7 @@ Matter Commissionable Node Discovery 可以使用多种技术：
 建立 PASE 前，Commissioner 应连接哪个地址和端口？
 ```
 
-### 维度二：配网窗口使用哪一种凭据
-
-BCM 与 ECM 回答的是另一个问题：
+### 配网窗口接受哪种配网码
 
 ```text
 新 Commissioner 应使用原始固定 Passcode，
@@ -80,21 +61,21 @@ BCM 与 ECM 回答的是另一个问题：
 | BCM | Basic Commissioning Method | Commissionee 原始 Onboarding Material | `CM=1` |
 | ECM | Enhanced Commissioning Method | 当前管理员生成的随机临时 Passcode | `CM=2` |
 
-因此下面两组等式都不成立：
+只看发现方式，很容易误以为它和窗口类型有固定的对应关系，比如下面这两组。
 
 ```text
 BLE = BCM
 DNS-SD = ECM
 ```
 
-正确关系应该是：
+这两组等式都不成立。看抓包时可以分别记下发现路径和凭据来源。
 
 ```text
 BLE / DNS-SD：发现和建立 commissioning channel 的方式
 BCM / ECM：配网窗口和 Passcode 的方法
 ```
 
-## 场景一：Factory-new 设备为什么常见 BLE
+## 新设备通过 BLE 配网
 
 一台刚恢复出厂的 Matter over Thread 设备还没有 Thread Dataset，也没有可用的 operational IP 路径。对于这类产品，BLE 是很自然的临时 commissioning channel：
 
@@ -120,9 +101,9 @@ CommissioningComplete
 
 这里 BLE 的职责是提供临时发现和传输通道。投入运行后，设备的长期身份来自 Fabric、Node ID、NOC 和 CASE，不来自 BLE MAC 地址。
 
-需要注意，Matter 并没有规定所有首次配网都必须走 BLE。如果设备已经通过其他方式连接到 IP 网络，首次 Matter commissioning 也可以从 DNS-SD/IP 开始。
+如果设备已通过其他方式接入 IP 网络，首次 Matter 配网也可以直接从 DNS-SD 发现开始。
 
-## 场景二：已配网设备打开 Basic 窗口
+## 已配网设备打开 Basic 窗口
 
 设备已经拥有 Fabric，并且已经位于 operational Thread/IP 网络上。此时如果产品通过按键、菜单或其他本地动作打开 Basic Commissioning Window，典型流程变成：
 
@@ -146,7 +127,7 @@ Attestation、CSR、AddNOC
 CASE、CommissioningComplete
 ```
 
-这里的“按几秒、按哪个键、灯怎样提示”不是 Matter 统一规定，而是产品交互设计。Matter 规范约束的是：已配网设备如果再次发布 commissioning request，应在 operational network 上使用 DNS-SD，而不是重新发布普通 BLE commissioning announcement。
+按哪个键、按多久、灯怎么闪，由产品决定。按 Matter 对已配网设备的要求，再次发布配网请求时，应在运行网络上使用 DNS-SD，普通 BLE 配网广播不应重新开启。
 
 从凭据角度看，`CM=1` 表示新 Commissioner 使用 Commissionee 提供的 Passcode，例如设备标签、包装或屏幕上的原始 Onboarding Material。扫描原二维码并不意味着后续必须走 BLE。
 
@@ -165,9 +146,9 @@ BCM 对 Node 和 Administrator/Commissioner 是可选方法，因此不能假设
 
 不能把四项合并后，误写成 Matter 规范强制所有设备“长按固定秒数”。
 
-## 场景三：现有管理员打开 Enhanced 窗口
+## 现有管理员打开 Enhanced 窗口
 
-ECM 是更标准化的 Multi-Admin 分享路径：
+通过 Multi-Admin 分享设备时，现有管理员可以按 ECM 流程生成新的临时配网码。
 
 ```text
 用户在生态 A 中选择“共享 Matter 设备”
@@ -242,9 +223,7 @@ TXT  D=<discriminator>
 
 ## Thread 设备为什么需要 Border Router 代理
 
-Wi-Fi 和 Ethernet 设备可以直接在局域网使用 mDNS。Thread 是低功耗 Mesh，如果把大量局域网 multicast 原样灌入 Thread，会增加空口和电池负担。
-
-Matter over Thread 因此采用更合适的路径：
+Wi-Fi 和以太网设备可以在局域网直接使用 mDNS。若把局域网上的大量组播原样转入低功耗 Thread Mesh，会占用无线带宽，也会增加电池设备的负担。Thread 通常通过下面的路径发布服务。
 
 ```text
 Thread 设备
@@ -267,7 +246,7 @@ Advertising Proxy
 | Thread Border Router | 路由 IPv6，并代理 Thread 侧 DNS-SD 服务 |
 | 新 Commissioner | 查询服务、匹配二维码并发起 PASE |
 
-Border Router 的代理机制通常一直存在。设备打开窗口后，新出现的是 `_matterc._udp` 服务记录；不是原生态收到按键事件后，临时决定“把设备分享出去”。
+边界路由器的代理通常一直在运行。设备一开窗，局域网里多出来的是 `_matterc._udp` 这条可配网服务记录。
 
 Border Router 也不会因此把原 Fabric 的 NOC、密钥或权限交给新生态。它只解决 IP 路由和服务发现，新 Fabric 的信任关系仍由 PASE、设备证明、Operational Credentials 和 `AddNOC` 建立。
 
@@ -305,9 +284,9 @@ Matter Fabric / NOC
   └── Fabric C
 ```
 
-这不表示多个生态共享同一套 Matter 密钥。每个 Fabric 都有独立的 NOC、Node ID、ACL 和 CASE 会话；Thread Border Router 只是转发 IPv6 数据，不能因为承担路由角色就解密不同 Fabric 的 Matter 应用消息。
+几个生态可以共用一条 IPv6 路径，各个 Fabric 仍有独立的 NOC、Node ID、ACL 和 CASE 会话。边界路由器负责转发报文，单凭路由权限无法解密这些应用消息。
 
-## 怎样验证链路到底走了什么
+## 从日志和抓包核对配网路径
 
 ### 设备侧
 
@@ -327,7 +306,7 @@ CommissioningComplete
 Fabric committed
 ```
 
-如果已配网设备没有任何 BLE connection 事件，却完成了 PASE 和后续 commissioning，可以证明 device-facing 链路使用了 IP，但不能仅凭设备 UART 还原手机内部是否并行启动过 BLE scan。
+设备上如果记录了 IP 端点的 PASE 交互，就能确认设备侧实际走了 IP。要知道手机有没有同时启动 BLE 扫描，还得查手机侧日志。只看设备 UART 里缺少 BLE 连接事件，无法还原手机做过的全部尝试。
 
 ### 局域网侧
 
@@ -351,11 +330,11 @@ dns
 udp.port == 5353
 ```
 
-需要注意，Thread 侧本身通常使用 SRP 和 Unicast DNS，由 Border Router 的 Advertising Proxy 在相邻 LAN 上代表设备处理 mDNS。只抓 Thread 空口，不一定能看到与 Wi-Fi LAN 完全相同的 mDNS 报文。
+Thread 侧通常使用 SRP 和单播 DNS，边界路由器的 Advertising Proxy 在相邻局域网上处理 mDNS。因此，同一次服务发现，在 Thread 空口和 Wi-Fi 侧看到的报文可能不同。
 
 ### 成功判据
 
-发现 `_matterc._udp` 只证明设备可被找到；`AddNOC` 也只证明新 Fabric credentials 已进入配网事务。完整闭环还应继续确认：
+看到 `_matterc._udp`，说明发现服务有了结果。即使 `AddNOC` 已经成功，新 Fabric 的凭据也还在等待提交。对照下面的顺序继续查，尤其要看重启后能否用新身份读写设备。
 
 ```text
 PASE完成
@@ -367,7 +346,7 @@ PASE完成
 → 新生态建立订阅或正常读写
 ```
 
-## Matter 官方文档在哪里描述
+## 规范和实现参考
 
 可以从 [Connectivity Standards Alliance 规范下载页面](https://csa-iot.org/developer-resource/specifications-download-request/)获取 Matter Core Specification。以 Matter 1.5 为例，相关章节主要是：
 
@@ -389,35 +368,9 @@ PASE完成
 
 Google 的说明特别解释了 Thread 设备如何通过 SRP 和 Border Router Advertising Proxy 对外提供 DNS-SD；Amazon 的说明则把 BCM 原始二维码、ECM 临时码和 `CM=1`/`CM=2` 的用户路径进行了对照。
 
-## 最容易出现的六个误解
+## 复查一次二次配网
 
-### 误解一：扫码就一定走 BLE
-
-二维码提供凭据和匹配信息，不负责选择无线承载。PASE 可以通过 BLE commissioning channel，也可以通过现有 IP 网络。
-
-### 误解二：BLE 就是 BCM，DNS-SD 就是 ECM
-
-BLE/DNS-SD 是 discovery/channel；BCM/ECM 是 Passcode/window，两者是正交维度。
-
-### 误解三：Border Router 是原 Fabric 的“分享服务器”
-
-Border Router 代理 DNS-SD 并路由 IPv6，不代表它把原 Fabric credentials 分享给新生态。
-
-### 误解四：新增 Fabric 就要加入新的 Thread 网络
-
-Fabric 与 Thread operational network 不在同一层。Multi-Admin 可以在同一张 Thread 网络上增加多个独立 Fabric。
-
-### 误解五：看到 AddNOC 就代表配网成功
-
-还需要 CASE、`CommissioningComplete`、Fabric commit，以及需要时的订阅和业务交互证据。
-
-### 误解六：Matter 规定所有产品长按固定秒数打开 BCM
-
-按键和时长是产品交互定义。Matter 规定的是 commissioning window、discovery、安全会话和凭据语义。
-
-## 总结
-
-理解 Matter Multi-Admin 的关键，不是记住某一家 App 的页面顺序，而是始终分开三个问题：
+在设备日志里查到 AddNOC 后，继续找 CASE、`CommissioningComplete` 和 Fabric 提交记录。若还要验证控制器能否持续获取状态，就再查订阅和实际的属性报告。下面三个问题可以用来整理同一次操作的记录。
 
 ```text
 怎样找到设备？
@@ -430,6 +383,4 @@ Fabric 与 Thread operational network 不在同一层。Multi-Admin 可以在同
 → AddNOC，把设备加入一个新的 Matter Fabric
 ```
 
-对于已连接 Thread 网络的设备，打开二次配网窗口后出现的核心变化，是设备开始注册 `_matterc._udp` commissionable service。Thread Border Router 将这项服务代理到家庭 LAN，新 Commissioner 用二维码或临时码匹配设备，通过 IP 建立 PASE，最后安装新的 Fabric credentials。
-
-**二维码不是 BLE 的同义词，DNS-SD 不是 ECM 的同义词，Thread 网络也不是 Matter Fabric。**把这三组概念分开，跨生态二次配网的大部分现象就能解释清楚。
+回到已联网的 Thread 配件，按键开窗后可以直接查局域网里有没有新增 `_matterc._udp` 记录。记下其中的 `CM` 值、主机和端口，再对照新控制器使用的配网码和发起 PASE 的目的地址，就能看出这次配网走了哪条路径。

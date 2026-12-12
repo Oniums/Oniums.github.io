@@ -1,5 +1,6 @@
 ---
-title: Zigbee Touchlink 流程：近距离发现、识别与入网
+title: Zigbee Touchlink 的近距离发现、识别与入网
+description: 近距离配网时，可以让选中的灯闪烁来核对目标。要确认它已经入网，还得看网络参数、信道和后续通信。
 date: 2026-07-28 20:50:00
 categories:
   - 无线协议
@@ -10,18 +11,18 @@ tags:
   - ZCL
 ---
 
-Touchlink 是 Zigbee 的一种近距离 commissioning 机制，最初广泛用于照明设备。它不是普通的 Network Steering，也不是“按键后信号强就自动入网”这么简单。
+Touchlink 常用于 Zigbee 照明设备的近距离配网。发起方扫描附近的设备，选中目标后，可以让它闪灯，方便用户核对。确认选对了灯，后面才是传输网络参数和检查入网结果的步骤。
 
 <!-- more -->
 
-## 两个角色
+## 发起方和目标设备
 
 - Initiator：发起 Touchlink 的控制设备；
 - Target：被发现、识别、复位或加入网络的设备。
 
 两者通过 Touchlink Commissioning Cluster 交互。是否支持某条命令、某种设备角色和网络类型，应由目标版本的 PICS 决定。
 
-## 高层流程
+## 配网时序
 
 ```text
 Initiator 扫描信道
@@ -35,26 +36,24 @@ Initiator 扫描信道
   -> 后续应用发现与配置
 ```
 
-Touchlink 还可能提供 Reset to Factory New 等管理动作，因此触发条件和物理在场约束非常重要。
+Touchlink 还可能提供 Reset to Factory New 等管理操作，所以要把触发条件、距离和现场确认一起考虑进去。
 
-## 扫描与“近距离”判断
+## 怎样筛选附近的设备
 
 Initiator 会在规定信道上发送扫描请求，Target 返回能力、网络状态等信息。实现通常根据接收信号强度或协议定义的 proximity 条件筛选目标。
 
-RSSI 只是一项输入：
+用 RSSI 估计距离时，下面几种情况都会影响判断。
 
 - 不同硬件的接收链路和校准不同；
 - 环境反射会造成波动；
 - 强信号不等于身份可信；
 - 过宽阈值可能误选附近其他设备。
 
-因此还应结合用户动作、设备状态、响应事务标识和超时窗口。
+筛选时再结合用户动作、设备状态、响应中的事务标识和超时时间，才能把响应对应到本次操作。
 
-## Identify 不是入网
+## Identify 之后还要查什么
 
-Identify 让用户确认正在操作哪台设备，例如闪灯或执行可见动作。它不表示网络参数已经写入，也不表示 Target 已完成加入。
-
-推荐成功锚点：
+灯按要求闪烁，可以确认 Identify 到达了预期目标。至于它是否收到了网络参数、有没有切到目标信道，还要继续看 Network Start 或 Join 的响应和后续通信。
 
 1. Scan Response 匹配当前事务；
 2. 选择了唯一目标；
@@ -65,7 +64,7 @@ Identify 让用户确认正在操作哪台设备，例如闪灯或执行可见�
 
 ## 网络参数传输
 
-Touchlink 使用专门的 commissioning 安全过程保护 Network Key 等网络参数。其 commissioning Key 只服务于这一阶段，不应与日常 NWK 使用的 Network Key 混淆。
+Touchlink 在配网阶段用专门的安全过程传输 Network Key 等网络参数。这里的 commissioning Key 用来保护参数交换，设备日常收发 NWK 报文时用的是 Network Key。
 
 公开日志中不应输出：
 
@@ -84,7 +83,7 @@ Touchlink 使用专门的 commissioning 安全过程保护 Network Key 等网络
 | 安全路径 | Touchlink commissioning 安全 | BDB 加入与 Link Key 策略 |
 | 后续结果 | 建网、加入或管理动作 | 加入现有网络 |
 
-Touchlink 成功后仍需要正常 Zigbee 网络和应用层交互；它不是独立的日常通信协议。
+Touchlink 完成后，日常控制仍走 Zigbee 网络和应用层。判断整轮配网是否成功，可以在目标网络上再发一条正常的控制命令。
 
 ## 常见失败分类
 
@@ -95,8 +94,8 @@ Touchlink 成功后仍需要正常 Zigbee 网络和应用层交互；它不是�
 - 入网后不可用：Endpoint 发现、Cluster、binding 或 reporting；
 - Reset 行为异常：Factory New 判定和持久化清理不完整。
 
-## 规范边界
+## 查阅规范和测试计划
 
-旧 ZCL 中可以找到 Touchlink Commissioning Cluster，但认证实现不能只照抄旧章节。应同时冻结目标 Zigbee Core、BDB、ZCL、PICS、Errata 和测试用例，并确认当前认证计划是否接受所选 Touchlink 能力。
+查旧版 ZCL 能找到 Touchlink Commissioning Cluster 的定义。准备认证时，还要确认当前计划是否接受所选能力，并与实验室核对 Zigbee Core、BDB、ZCL、PICS、Errata 和测试用例的版本组合。
 
 公开入口包括 [CSA Zigbee 规范下载页](https://csa-iot.org/developer-resource/specifications-download-request/)与 [Zigbee 认证工具页](https://csa-iot.org/certification/tools/)。

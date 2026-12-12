@@ -1,5 +1,6 @@
 ---
-title: Matter BLE 配网的 MAC 地址为什么每次重启都会变？
+title: Matter 设备重启前后的 BLE 随机静态地址
+description: Matter 配件重启后，手机扫到的蓝牙地址可能变了。把重启、断开连接和重新广播分开测试，才能看清地址何时更新。
 date: 2026-08-17 14:35:00
 categories:
   - 无线协议
@@ -11,19 +12,13 @@ tags:
   - Random Static Address
 ---
 
-调试 Matter over Thread 设备时，可能会遇到一个很容易被误判的现象：设备恢复出厂后可以被手机扫描到，但重启一次，扫描工具显示的 BLE MAC 地址就变了。
-
-这是不是地址没有保存？会不会导致手机找不到原来的设备？量产时是不是应该给每台设备烧录一个固定 BLE MAC？
-
-对于 Matter 配网广播，答案恰好相反：**每次启动都使用新的随机 BLE 地址，通常才是符合规范的行为。**
+Matter 配件重启后，手机扫到的 BLE 地址可能和上次不同。对使用 BLE 做配网发现的设备，Matter 要求每次启动时生成新的随机静态地址。仅凭地址变了，无法判断 Flash 里的数据丢了。
 
 <!-- more -->
 
-不过，“随机地址”不等于“每次连接都换地址”，也不等于常见的 RPA 定时轮换地址。本文把规范要求、Bluetooth 地址类型、主流参考实现和产品测试方法放到同一条时间线上说明。
+## 地址在哪个时刻改变
 
-## 一句话结论
-
-对于使用 Bluetooth LE 进行发现和配网的 Matter 待配网设备：
+测试时要把设备重启、断开连接和重新开始广播分开记录。
 
 - BLE 广播必须使用 **LE Random Device Address**；
 - 具体使用 Bluetooth 定义的 **Random Static Address**；
@@ -31,7 +26,7 @@ tags:
 - 同一次启动期间，配网重试、断开重连或重新开始广播，不要求再次换地址；
 - 永久固定的 Public Address，或者跨重启保持不变的“伪随机地址”，都不满足这项 Matter 配网要求。
 
-因此，更准确的描述不是“每次配网随机一次”，而是：
+对照启动时刻，地址变化应该落在下面的位置。
 
 ```text
 每次启动生成一个新的 Random Static Address
@@ -41,20 +36,18 @@ tags:
 下一次启动重新生成
 ```
 
-## Matter 规范到底要求了什么？
+## Matter 对配网广播地址的要求
 
 [Matter 1.6 Core Specification](https://csa-iot.org/wp-content/uploads/2026/06/23-27349-011_Matter-1.6-Core-Specification.pdf) 第 5.4.2.5.5 节“Advertising Address”（PDF 第 319 页）给出了两个 `SHALL` 级要求：
 
 1. 待配网设备的 BLE 广播使用 LE Random Device Address；
 2. 地址至少在每次启动时更换。
 
-这里的 `SHALL` 表示强制要求，不是优化建议。该条款还明确引用 Bluetooth Core Specification 中的 Static Device Address 定义，所以不能只看到“Random Device Address”，就把它理解成任意一种随机地址。
+`SHALL` 表示强制要求。这一节同时引用了 Bluetooth Core Specification 对 Static Device Address 的定义，因此还要核对随机地址的子类型。
 
-这项要求属于 Matter 使用 BLE 进行 Commissionable Node Discovery 和配网的场景。Matter over Thread 产品经常采用这条路径，但它并非 Thread 独有：只要 Matter 设备使用 BLE 作为配网通道，就要关注这项要求。
+这项要求适用于使用 BLE 发现待配网节点并进行配网的 Matter 设备，范围也包括使用这条路径的非 Thread 产品。
 
-## 为什么“Random Static”既随机又静态？
-
-这个名字第一次看很矛盾，其实两个词描述的是不同维度：
+## Random Static 中两个词的含义
 
 - **Random**：地址不是永久分配的 Public Address，而是随机生成的 Random Device Address；
 - **Static**：地址初始化后，在当前启动或电源周期中保持稳定，不进行定时轮换。
@@ -76,13 +69,9 @@ Public Device Address 则是另一大类，通常来自固定的设备身份分�
 3. 当前启动期间地址稳定；
 4. 下一次启动后地址发生变化。
 
-## “每次启动更换”不等于“每次连接更换”
+## 同一次启动内的地址稳定性
 
-把地址变更粒度搞错，可能造成两种相反的问题。
-
-如果地址永远固定，附近观察者就更容易跨时间关联同一台待配网设备，违背 Matter 这里的隐私目标。
-
-如果地址在同一次启动中频繁变化，手机刚扫描到地址 A，准备连接时设备却已经变成地址 B，也会增加发现、连接和故障恢复的复杂度。Random Static Address 的“Static”正是为了避免这种不稳定。
+地址一直固定，附近的观察者就容易跨时间关联同一台待配网设备。反过来，如果手机扫到地址 A，准备连接时设备已换到地址 B，刚才的扫描结果就用不上了。随机静态地址把更换时机放在启动时，兼顾了这两个问题。
 
 常见场景可以这样判断：
 
@@ -98,7 +87,7 @@ Public Device Address 则是另一大类，通常来自固定的设备身份分�
 
 ## 为什么 Matter 不把 BLE MAC 当作永久设备身份？
 
-BLE 在这里主要解决的是“附近发现并建立临时配网通道”。它不是 Matter 设备投入运行后的长期身份基础。
+BLE 让手机在附近找到配件并建立临时配网通道。配网完成后，设备在 Fabric 中有自己的运行身份。
 
 典型的 Matter over Thread 首次配网可以简化为：
 
@@ -134,18 +123,16 @@ CommissioningComplete
 | Matter Node ID、Fabric ID、NOC | Matter | 否 |
 | 厂商私有 Device ID | 产品应用协议 | 否，但不能替代 Matter 身份 |
 
-## 主流实现通常怎样做？
+## Project CHIP 各平台的实现
 
-没有公开、可信的全市场统计可以证明“多少品牌随机、多少品牌固定”。比市场印象更可靠的证据，是 Matter 开源参考实现和芯片平台适配层。
-
-在 Project CHIP 当前源码中，可以看到多种平台都围绕“启动时生成 Random Static Address”实现：
+在 Project CHIP 的平台适配代码中，可以找到几处启动时生成随机静态地址的实现。
 
 - [Zephyr 平台 BLEManagerImpl](https://github.com/project-chip/connectedhomeip/blob/0f267927e02ce234ec75a7a4970104a73bcc06dc/src/platform/Zephyr/BLEManagerImpl.cpp) 创建 Random Static Identity；
 - [ESP32 NimBLE BLEManagerImpl](https://github.com/project-chip/connectedhomeip/blob/0f267927e02ce234ec75a7a4970104a73bcc06dc/src/platform/ESP32/nimble/BLEManagerImpl.cpp) 生成并设置新的 Static Random Address；
 - [Silicon Labs EFR32 BLEManagerImpl](https://github.com/project-chip/connectedhomeip/blob/0f267927e02ce234ec75a7a4970104a73bcc06dc/src/platform/silabs/efr32/BLEManagerImpl.cpp) 特别处理了“同一次启动内重新初始化 BLE 不能误换地址”；
 - [Bouffalo Lab BLEManagerImpl](https://github.com/project-chip/connectedhomeip/blob/0f267927e02ce234ec75a7a4970104a73bcc06dc/src/platform/bouffalolab/common/BLEManagerImpl.cpp) 直接按 once per boot 生成 Random Static Address。
 
-这不能代替对每一款量产固件的检查，但足以说明：**主流 Matter SDK 的设计方向是每次启动随机，而不是永久固定。** 很多厂商直接继承芯片平台或 Matter SDK 的默认行为，因此最终产品通常也会表现为重启后 BLE 地址变化。
+这些实现可以用来对照目标平台的代码。量产固件最终用的地址，还要看编译选项、应用配置和实际广播。
 
 如果某台产品一直显示固定地址，可能存在多种原因：
 
@@ -175,7 +162,7 @@ CommissioningComplete
 - 在受保护的应用协议中确认设备身份，不把可被长期跟踪的永久标识直接放进明文广播；
 - 明确规定两种模式何时启用，避免同一个广播同时承担冲突的身份目标。
 
-这里没有一种适合所有芯片和手机系统的固定答案，但有一个边界很明确：**厂商私有 BLE 需求不能取消 Matter Commissionable Advertising 的规范义务。**
+无论私有 OTA 采用哪种识别方式，都要单独核对 Matter 配网广播是否满足地址要求。
 
 ## 怎样在设备上验证？
 
@@ -190,7 +177,7 @@ CommissioningComplete
 | 启动内稳定性 | 同一次启动中停止/恢复广播、断开并重新扫描 | 地址不变 |
 | 跨启动随机性 | 连续重启设备至少 5 次 | 每次地址都不同 |
 | 配网匹配 | 每次重启后重新扫码和扫描 | Commissioner 仍能选中正确设备 |
-| 完整闭环 | 完成 PASE、Thread Attach、CASE 和 CommissioningComplete | 地址变化不影响完整配网 |
+| 完整配网 | 完成 PASE、Thread Attach、CASE 和 CommissioningComplete | 地址变化不影响完整配网 |
 
 测试记录应同时保存：
 
@@ -201,7 +188,7 @@ CommissioningComplete
 - 是否成功建立 BLE 连接和 BTP；
 - 最终是否到达 CommissioningComplete。
 
-只看到 MAC 变化，不能证明配网成功；只看到 BLE Connected，也不能证明 PASE、Thread 或 CASE 成功。地址合规和端到端配网是两条相关但独立的证据链。
+地址测试可以独立完成。要判断整轮配网的结果，还得继续看 PASE、Thread 入网和 CASE 的记录。
 
 ## 实现检查清单
 
@@ -218,13 +205,7 @@ CommissioningComplete
 - [ ] 把 Matter 配网 BLE、厂商私有 BLE 和 Thread 地址分别测试；
 - [ ] 用真实设备记录跨启动地址，而不是只检查配置项或源码。
 
-## 最后再记住三个边界
-
-1. **随机地址是强制要求，不只是隐私建议。**
-2. **随机粒度是每次启动，不是每次连接。**
-3. **BLE 配网地址不是 Thread 地址，也不是 Matter 的长期设备身份。**
-
-如果调试时发现“设备重启后 BLE MAC 变了”，先不要把它当成数据丢失或 Flash 故障。对于 Matter 配网设备，这往往正是规范要求平台层主动实现的行为。
+对同一台设备，分别留一组断开重连和一组重新启动后的广播记录。前一组用来看地址在本次启动中是否稳定，后一组才用来检查启动时有没有重新生成地址。
 
 ## 参考资料
 

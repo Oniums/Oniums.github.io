@@ -1,5 +1,6 @@
 ---
-title: Matter 基础概念：Node、Fabric、Endpoint 与安全会话
+title: Matter 的节点、端点与 Fabric
+description: 控制器读取属性时，Fabric 和节点决定访问谁，端点、Cluster 和属性 ID 决定读什么。配网和安全会话把这些信息联系起来。
 date: 2026-07-28 20:20:00
 categories:
   - 无线协议
@@ -10,7 +11,7 @@ tags:
   - Commissioning
 ---
 
-Matter 是基于 IPv6 的应用层连接标准。它定义的不只是 Cluster，还包括发现、commissioning、安全会话、数据模型、交互模型和设备生命周期。
+在 Matter 里，控制器要读取一个属性，得知道访问哪个 Fabric 中的哪个节点，以及属性位于哪个端点、哪个 Cluster。前两项决定通信双方以什么身份交互，后两项和属性 ID 一起确定要读的数据。
 
 <!-- more -->
 
@@ -25,7 +26,7 @@ Matter 是基于 IPv6 的应用层连接标准。它定义的不只是 Cluster�
   -> Thread、Wi-Fi 或 Ethernet
 ```
 
-Bluetooth LE 通常作为设备初次 commissioning 的近距离通道，不是 Matter 日常业务通信的 IP 承载。
+首次配网时，控制器常借助 Bluetooth LE 在附近发现并连接设备。进入日常运行后，Matter 应用消息通过 IPv6 传输。
 
 ## Node 与 Endpoint
 
@@ -35,7 +36,7 @@ Bluetooth LE 通常作为设备初次 commissioning 的近距离通道，不是 
 - Device Type：声明 Endpoint 符合哪类标准设备语义；
 - Cluster：一组相关属性、命令和事件。
 
-同一物理设备可以有多个 Endpoint，也可以在一个 Fabric 中对应一个 Node。
+一个物理设备可以在同一 Fabric 中作为一个节点，节点下面再挂多个端点。
 
 ## Cluster、Attribute、Command 与 Event
 
@@ -53,7 +54,7 @@ Interaction Model 统一了：
 - Invoke：调用命令；
 - Subscribe：建立持续订阅并接收报告。
 
-实现了 Cluster 不等于实现了全部可选 Feature。Device Type、Cluster 规范、FeatureMap、全局属性与实际处理逻辑必须一致。
+查看 Cluster 的可选功能时，需要把 Device Type、Cluster 规范、FeatureMap 和全局属性与实际处理逻辑逐一核对。
 
 ## Fabric 是什么
 
@@ -65,11 +66,11 @@ Fabric 是一组共享信任域和管理关系的 Matter 节点。一个设备�
 - Group Key 与访问控制状态；
 - 订阅和管理关系。
 
-删除一个订阅不等于删除 Fabric；某个 Fabric 断开，也不代表其他 Fabric 必然受影响。
+订阅失效后，节点仍可能属于原来的 Fabric。同一台设备上，其他 Fabric 也可以继续维持各自的会话和订阅。
 
-## Commissioning 的阶段
+## 配网过程中建立了哪些关系
 
-一个简化流程：
+常见的配网过程可以简化成下面这条时间线。
 
 ```text
 发现 commissionable device
@@ -82,12 +83,7 @@ Fabric 是一组共享信任域和管理关系的 Matter 节点。一个设备�
   -> Commissioning Complete
 ```
 
-每一步都有独立成功条件：
-
-- BLE 连接成功不等于 PASE 成功；
-- Thread Attach 成功不等于 AddNOC 成功；
-- AddNOC 成功不等于 Commissioning Complete；
-- Commissioning 完成不等于后续 Subscribe 一定稳定。
+看日志时，先找建立 PASE 会话的记录，再分别核对 `AddNOC` 和 Thread Attach 的结果。前者关系到 Fabric 身份，后者关系到网络接入。确认配网完成要看 `CommissioningComplete` 的结果。如果 App 后来收不到更新，再单独查订阅有没有建立、是否还在续期。
 
 ## PASE 与 CASE
 
@@ -108,12 +104,12 @@ Matter 使用 DNS-SD / mDNS 发现节点和服务，并依赖 IPv6 地址。排�
 - CASE 会话；
 - Interaction Model 操作。
 
-“mDNS 找不到”可能是网络接口、组播、防火墙或地址作用域问题，不应直接归因于 Cluster。
+如果 mDNS 查不到服务，先检查网络接口、组播、防火墙和地址作用域。服务发现失败时，请求可能还没到 Cluster 处理逻辑。
 
-## 从哪里继续学习
+## 延伸阅读
 
 - [Matter 官方开源 SDK](https://github.com/project-chip/connectedhomeip)
 - [Matter SDK 文档](https://project-chip.github.io/connectedhomeip-doc/)
 - [CSA Matter 规范下载入口](https://csa-iot.org/developer-resource/specifications-download-request/)
 
-SDK 示例用于学习，不自动代表某个具体 Device Type 的完整产品或认证实现。
+SDK 示例适合用来熟悉接口。做产品时，还要按具体 Device Type 核对必选功能和认证要求。

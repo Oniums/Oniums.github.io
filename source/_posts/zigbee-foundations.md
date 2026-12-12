@@ -1,5 +1,6 @@
 ---
-title: Zigbee 基础概念：从无线帧到 Endpoint 与 Cluster
+title: Zigbee 协议栈、端点与 Cluster
+description: 一条属性报告从设备发到网关，要经过哪些协议层？沿着报文字段，找出目的端点、Cluster 和具体属性。
 date: 2026-07-28 21:30:00
 categories:
   - 无线协议
@@ -10,7 +11,7 @@ tags:
   - Mesh
 ---
 
-理解 Zigbee 最有效的方法，不是先背命令，而是把“无线、组网、传输、设备管理、应用功能”分层。这样看日志或抓包时，才能知道一条成功信息究竟证明了哪一步。
+设备发出一条属性报告，抓包里随即出现 MAC ACK。这个确认是相邻节点回的。要查报告有没有送到网关、应用有没有读对属性，还要沿着 Zigbee 的网络层、APS 和 ZCL 继续看。
 
 <!-- more -->
 
@@ -36,7 +37,7 @@ IEEE 802.15.4 MAC / PHY：信道、帧、确认、射频
 - ZDO/ZDP 提供节点、Endpoint 和服务发现；
 - ZCL 定义设备功能的通用数据模型。
 
-因此，收到 MAC ACK 只说明链路层收到了帧，不代表 NWK 解密、APS 接受或 ZCL 命令处理成功。
+读抓包时，先看 MAC 确认的是哪一跳，再找 NWK 解密、APS 接收和 ZCL 处理的结果。
 
 ## 三种逻辑设备角色
 
@@ -46,11 +47,11 @@ IEEE 802.15.4 MAC / PHY：信道、帧、确认、射频
 | Router | 转发报文并允许子设备接入 | 通常需要保持接收能力 |
 | End Device | 通过父节点通信，不为其他节点路由 | 可设计成休眠设备 |
 
-Coordinator 是网络形成时的角色；网络形成后，Mesh 路由并不要求所有报文都经过它。Router 或 Coordinator 都可以成为 End Device 的父节点。
+Coordinator 负责建网。网络运行起来后，报文由 Mesh 选路，未必经过 Coordinator。End Device 的父节点既可以是 Router，也可以是 Coordinator。
 
 ## 地址、Endpoint 与设备功能
 
-一个 Zigbee 节点通常同时涉及：
+日志里常会同时出现下面几种标识，它们各自定位到不同的对象。
 
 - EUI-64：设备的全局扩展地址；
 - 16 位 NWK 地址：加入网络后使用的短地址，可能变化；
@@ -59,7 +60,7 @@ Coordinator 是网络形成时的角色；网络形成后，Mesh 路由并不要
 - Profile ID 与 Device ID：声明应用配置和设备类型；
 - Cluster：Endpoint 提供或使用的标准功能。
 
-排障时不要把短地址当作永久身份。跨重启、离网重入或地址冲突处理后，应使用 EUI-64、时间线和设备公告重新确认节点。
+设备重启、离网重入或处理地址冲突后，短地址可能变化。跨时段追踪同一节点时，用 EUI-64 和 Device Announcement 核对当时的地址映射。
 
 ## Cluster、Attribute 与 Command
 
@@ -71,7 +72,7 @@ ZCL 把设备能力拆成 Cluster：
 - Command 表示一次操作或协议动作；
 - Reporting 让属性按配置主动上报。
 
-同一个 Cluster ID 的 Server 和 Client 是两个方向，不能因为 Endpoint 列出了 Cluster 就认为双向能力都存在。
+同一个 Cluster ID 可能出现在输入列表，也可能出现在输出列表。判断设备提供服务还是调用服务，还得查这个端点声明的 Server 和 Client 方向。
 
 ## 单播、广播、组播与绑定
 
@@ -80,11 +81,9 @@ ZCL 把设备能力拆成 Cluster：
 - 组播：发送给 Group ID 对应的一组 Endpoint；
 - Binding：在源 Endpoint 中保存逻辑目标，使应用不必每次指定完整目的地址。
 
-广播不是“更可靠的单播”。它会增加全网负载，且不同广播范围、重试和确认语义并不相同。
+改用广播会增加全网负载。不同广播范围的转发、重试和确认方式也有差异，单播失败时直接换成广播，未必能改善送达率。
 
-## 一条应用消息经过什么
-
-以属性上报为例：
+## 一条属性报告的传输路径
 
 ```text
 传感器状态变化
@@ -95,7 +94,7 @@ ZCL 把设备能力拆成 Cluster：
   -> 目标逐层解密、分发并处理
 ```
 
-每一层都有独立失败点。可靠分析应记录：
+如果网关界面没有更新，可以把各层的记录对到同一次上报。
 
 1. 应用是否生成消息；
 2. APS 是否接受发送请求；
@@ -105,8 +104,8 @@ ZCL 把设备能力拆成 Cluster：
 6. 对端 Endpoint 与 Cluster 是否接受；
 7. 应用状态是否真正改变。
 
-## 规范边界
+## 查阅规范时的版本选择
 
-Zigbee 仍在演进。学习基础概念可以使用公开资料，但实现和认证必须冻结对应的 Zigbee Core、BDB、ZCL、Device Type Library、Errata、PICS 和测试规范，不能把不同 Revision 的要求拼在一起。
+实现和认证时，Zigbee Core、BDB、ZCL、Device Type Library、Errata、PICS 和测试规范要配套使用。遇到不同修订版要求不一致的地方，按项目确认的版本核对。
 
 可从 [Zigbee 官方概览](https://csa-iot.org/all-solutions/zigbee/)、[Zigbee FAQ](https://csa-iot.org/all-solutions/zigbee/zigbee-faq/) 和 [CSA 规范下载入口](https://csa-iot.org/developer-resource/specifications-download-request/)继续阅读。

@@ -1,5 +1,6 @@
 ---
-title: Wireshark + Thread 抓包：从信道到协议阶段的完整流程
+title: 用 Wireshark 抓取和分析 Thread 报文
+description: 先确认信道，把抓包时间与串口日志对齐，再用 Wireshark 过滤 MLE 和 IPv6 流量，辨认设备入网的各个阶段。
 date: 2026-07-28 13:40:00
 categories:
   - 搭建教程
@@ -10,13 +11,13 @@ tags:
   - 抓包
 ---
 
-Thread 抓包的关键不是“看到 802.15.4 帧”，而是让信道、时间、解密条件和设备日志对齐，再按 MLE、6LoWPAN、IPv6 和上层会话逐层判断。抓包只能证明捕获范围内发生的网络行为，不能替代设备端状态。
+抓 Thread 报文之前，先确认网络当前的信道，再记下设备串口和抓包机之间的时差。信道选错了，监听器收不到目标流量。时钟没对齐，抓到了 MLE 报文也很难分清它对应哪一次入网。
 
 <!-- more -->
 
-## 准备组成
+## 抓包环境
 
-一个常见环境包括：
+下面用一只独立的 802.15.4 监听器抓空口流量，设备端同时记录串口日志。
 
 ```text
 Thread device under test
@@ -29,11 +30,9 @@ serial log
 
 OpenThread 官方 Pyspinel 指南使用 RCP 或 NCP 设备向 Wireshark 输出 pcap 流。实际 sniffer 可以来自不同厂商，但必须支持目标信道与正确的 802.15.4 帧格式。
 
-## 第一步：确认信道
+## 确认信道，启动监听器
 
-Thread 使用 2.4 GHz IEEE 802.15.4 信道。sniffer 配错信道时，最容易产生“设备没有发包”的错误结论。
-
-从授权的网络管理界面、Border Router 或本地测试配置确认当前信道，然后让 sniffer 固定在同一信道：
+从有权访问的网关管理页、Thread Border Router 或本地测试配置里查出当前的 2.4 GHz IEEE 802.15.4 信道。把监听器固定到同一信道，再启动 Wireshark。
 
 ```bash
 python sniffer.py \
@@ -44,11 +43,11 @@ python sniffer.py \
   | wireshark -k -i -
 ```
 
-串口、波特率、`--crc`、`--tap` 和 `--no-reset` 是否需要，应按 sniffer 固件与硬件说明选择，不能机械复制一套参数。
+示例中的串口和波特率要按实际硬件调整。是否需要 `--crc`、`--tap` 和 `--no-reset`，取决于监听器固件提供的帧格式和启动方式。
 
-## 第二步：建立捕获基线
+## 用已知动作检查捕获结果
 
-正式复现前先验证：
+正式复现前先触发一次已知的无线通信，同时检查下面几项。
 
 - Wireshark 能看到 IEEE 802.15.4 帧；
 - RSSI 和 Channel 元数据合理；
@@ -56,11 +55,9 @@ python sniffer.py \
 - pcapng 能正常保存和重新打开；
 - 主机时间与串口日志时间可对应。
 
-“有帧”只证明射频信道上有活动，不证明它来自目标设备，也不证明上层 Thread 或 Matter 成功。
+同一信道上可能还有其他网络。找到对应的设备和操作时段，才能把这些帧归到本次测试中。
 
-## 第三步：按协议层过滤
-
-常用观察顺序：
+## 在 Wireshark 中按层过滤
 
 ```text
 wpan
@@ -83,9 +80,9 @@ udp
 coap
 ```
 
-不要一开始只搜某个错误文本。先找到最后一个明确成功的阶段和第一个缺失或失败的阶段。
+把日志里的入网时刻和包号对应起来，看看最后一次正常交互到哪一层，下一条预期消息有没有出现。
 
-## 解密边界
+## 密文状态下还能看哪些字段
 
 未配置网络密钥时，仍可分析信道、MAC 地址类型、帧控制、ACK、重传和部分未加密信息。要进一步解析受 Thread 网络安全保护的内容，需要在本地 Wireshark 中配置目标测试网络的授权密钥。
 
@@ -96,7 +93,7 @@ coap
 - 分享 pcap 前评估其中是否含可复用的网络信息；
 - 测试完成后清理临时配置和导出文件。
 
-Thread 网络密钥用于 Thread 网络层分析，不等于 Matter 会话密钥。即使 Wireshark 已能解析 MLE、6LoWPAN 和 IPv6，也不能因此读取 Matter CASE 加密的应用负载。
+解析出 MLE、6LoWPAN 和 IPv6 后，Matter 的应用负载可能仍是密文。CASE 使用独立的会话密钥。
 
 ## 把串口日志和抓包对齐
 
@@ -112,27 +109,15 @@ T5  应用操作
 T6  停止抓包
 ```
 
-如果设备日志没有可靠绝对时间，可以在开始与结束时制造可识别动作，例如按键、LED 或明确的本地日志标记，再用空口突发对齐。
+串口如果只有开机后的相对时间，可以在采集开始和结束时各做一次能触发通信的操作，同时记下按键、指示灯或本地日志的时间，在抓包里找对应的流量。两头都能对上，中间的时序才好判断。
 
-## 常见误判
+## 抓不到预期报文时怎么查
 
-### 看到 ACK 就认为入网成功
+即使已经看到 MAC ACK，也只能确认相邻节点收到了那一帧。要判断 MLE Attach、IPv6 配置或 Matter 配网是否完成，还得往后查。
 
-MAC ACK 只证明某个链路层帧被相邻节点确认，不证明 MLE attach、IPv6 配置或 Matter commissioning 完成。
+如果连对应的帧都找不到，先看捕获是否开始得太晚，目标设备有没有切换网络。信道没错时，试着调整监听距离和天线方向，并检查监听器有没有丢帧。
 
-### 能解析 Thread 就认为能解析 Matter
-
-Thread 解决低功耗 IPv6 网络连接；Matter 还有独立的发现、安全会话和应用交互。
-
-### 没看到包就认为设备没发送
-
-也可能是信道错误、距离过远、sniffer 丢帧、天线方向、捕获开始太晚或目标设备切换了网络。
-
-### 只保留 pcap，不保留实验条件
-
-没有信道、版本、动作时间线和设备日志的 pcap，之后很难复盘。
-
-## 推荐实验记录
+## 实验记录
 
 ```text
 capture tool:
@@ -147,11 +132,10 @@ serial log reference:
 security material handling:
 ```
 
-结论应写成“流程已通过 A，在 B 前失败”，而不是笼统写“Thread 有问题”。
+复盘时尽量写到具体事件。例如已经看到父节点确认，但接下来没有找到预期的运行发现记录。再附上抓包是否解密、对应的包号和串口时间，别人就能从同一处继续查。
 
-参考资料：
+## 参考资料
 
 - [OpenThread Packet Sniffing Requirements](https://openthread.io/guides/pyspinel/requirements)
 - [OpenThread Packet Sniffing with Pyspinel](https://openthread.io/guides/pyspinel/sniffer)
 - [Install Pyspinel](https://openthread.io/guides/pyspinel/install-pyspinel)
-

@@ -27,5 +27,5 @@ description: 把 GPIO 中断响应、去抖和后续业务处理拆成不同阶�
 
 ## 关联内容
 
-- [GPIO 快速跳变优化：让 ISR 只做必须做的事](/posts/gpio-isr-deferred-processing/)
+- [GPIO 中断处理与按键消抖](/posts/gpio-isr-deferred-processing/)
 - [Debug Diary](/debug/)

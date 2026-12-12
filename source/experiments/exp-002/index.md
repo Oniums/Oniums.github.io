@@ -50,5 +50,5 @@ description: 验证多镜像构建中变体隔离、失败语义和最终字节�
 
 ## 关联内容
 
-- [多镜像固件优化：版本配对与最终字节校验](/posts/multi-image-firmware-variant-verification/)
+- [多镜像固件的版本配对与合成校验](/posts/multi-image-firmware-variant-verification/)
 - [Oniums Lab 实验记录](/experiments/)

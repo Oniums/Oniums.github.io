@@ -32,5 +32,5 @@ description: 区分 Zephyr 源码问题与构建目录缓存污染。
 
 ## 关联内容
 
-- [Zephyr 构建仍引用旧 SDK：缓存污染的定位与修复](/posts/zephyr-stale-build-cache/)
+- [Zephyr 构建误用旧 SDK 的原因与处理](/posts/zephyr-stale-build-cache/)
 - [Failure Museum](/failures/)

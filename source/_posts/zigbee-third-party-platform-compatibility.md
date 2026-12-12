@@ -1,5 +1,6 @@
 ---
-title: Zigbee 第三方平台适配：ZHA、Z2M 与 SmartThings 的统一方法
+title: Zigbee 设备在 ZHA、Zigbee2MQTT 和 SmartThings 上的适配
+description: 同一份 IAS Zone 上报，在三个平台上分别映射为 Home Assistant 实体、MQTT 属性和 SmartThings 事件。
 date: 2026-07-29 10:40:00
 categories:
   - 生态适配
@@ -10,11 +11,11 @@ tags:
   - SmartThings
 ---
 
-同一台 Zigbee 设备在 ZHA、Zigbee2MQTT 和 SmartThings 中可能需要三套适配代码，但协议事实应该只有一份。高质量兼容工作的关键，是先建立产品中立的 Zigbee 行为矩阵，再把它映射到各平台的数据模型。
+同一个 IAS Zone 位图，ZHA 可以拆成多个二进制传感器，Zigbee2MQTT 可以发布为一组 MQTT 属性，SmartThings 则会把它映射到不同的 Capability。三份代码写法不同，位图中每一位的含义都应该能追溯到同一份设备定义。
 
 <!-- more -->
 
-## 三个平台分别在做什么
+## 三个平台怎样表示设备能力
 
 | 平台 | 适配载体 | 主要语言 | 平台输出 |
 |---|---|---|---|
@@ -22,13 +23,9 @@ tags:
 | Zigbee2MQTT | zigbee-herdsman converter | JavaScript / TypeScript | MQTT State、Command、Exposes |
 | SmartThings | Edge Driver | Lua | SmartThings Capability 与 Component |
 
-它们都要解决三件事：
+适配代码负责识别设备，把上报转换成平台状态，也要把平台操作转换成 Zigbee 命令或属性写入。
 
-1. 识别是哪一类设备；
-2. 把 Zigbee 消息转换成平台状态；
-3. 把平台操作转换成 Zigbee 命令或属性写入。
-
-## 先判断是否真的需要第三方脚本
+## 哪些功能需要单独适配
 
 如果设备正确实现标准 Device Type、Cluster、Attribute、Command 和 Reporting，平台的通用处理通常已经能够覆盖主要功能。
 
@@ -41,11 +38,11 @@ tags:
 - 特定固件版本存在兼容差异；
 - 标准功能存在，但平台没有自动生成期望的实体或 Capability。
 
-能在固件端修复的标准合规问题，不应长期依赖三个平台分别打补丁。
+如果问题出在固件对标准的实现上，优先修固件，可以省去在三个平台长期维护同一个补丁的成本。
 
-## 建立一份协议事实矩阵
+## 先把设备行为记清楚
 
-每项能力至少记录：
+我会给每项功能留一份与平台无关的记录，写代码时三个平台都查同一张表。
 
 | 字段 | 内容 |
 |---|---|
@@ -60,8 +57,6 @@ tags:
 | 生命周期 | 首次加入、重启、rejoin、恢复出厂 |
 | 低功耗 | Poll、唤醒窗口和配置时机 |
 
-平台代码只消费这份事实，不重新猜测协议含义。
-
 ## 平台映射表
 
 | Zigbee 事实 | ZHA | Zigbee2MQTT | SmartThings |
@@ -74,9 +69,9 @@ tags:
 | Reporting | ReportingConfig | `configure` / modern extend | configured/monitored attribute |
 | 设备变体 | firmware filter / matcher | fingerprint / meta | sub-driver `can_handle` |
 
-名字相近不表示行为自动相同。例如同一个 IAS Zone 位图，在一个平台可能拆成多个 Binary Sensor，在另一个平台可能形成一组 MQTT 属性，在 SmartThings 中则对应多个 Capability。
+对前面的 IAS Zone 位图，检查时可以固定一个输入值，看三个平台是否把同一位解释成了相同状态。实体或属性的名字可以不同。
 
-## 推荐开发顺序
+## 开发和联调顺序
 
 ```text
 抓取真实 interview 与空口行为
@@ -90,9 +85,9 @@ tags:
   -> 三平台对照回归
 ```
 
-不要一开始就复制相似设备脚本。先比较 Endpoint、Cluster 方向、属性类型和命令载荷，确认差异后再复用。
+复用相近设备的代码前，先比较端点、Cluster 方向、属性类型和命令载荷。型号相似的设备也可能用不同的属性表示同一个功能。
 
-## 身份匹配要足够窄
+## 缩小设备匹配范围
 
 过宽匹配会让行为不同的设备误用同一脚本：
 
@@ -103,9 +98,9 @@ tags:
 
 优先使用稳定的 Manufacturer + Model；必要时叠加 Endpoint、Cluster 或固件版本条件。更换身份字符串会破坏已经发布的三平台兼容代码，应视为协议接口变更。
 
-## 上行与下行必须成对验证
+## 分别验证下行控制和主动上报
 
-一个“可见的开关”不代表完整兼容：
+界面上已经出现开关后，还要从 App 和设备两端各触发一次动作。
 
 - 设备主动变化能否更新平台；
 - 平台写入能否改变设备；
@@ -115,7 +110,7 @@ tags:
 - reporting 丢失后能否重新配置；
 - Sleepy End Device 是否在唤醒窗口处理配置。
 
-如果只验证 UI 点击成功，很容易漏掉设备侧主动变化和离线恢复。
+只在 App 里点一次，很难发现设备主动变化时没有上报，或者重新上线后状态没刷新的问题。
 
 ## 三个平台的状态命名
 
@@ -134,7 +129,7 @@ alarm: active / inactive
 - Z2M 的 `exposes` property；
 - SmartThings 的 Capability attribute/event。
 
-协议枚举值保持不变，显示文案可以平台化。不要为了让 UI 好看而改变空口数值。
+空口枚举值保持原样，各平台可以按界面习惯翻译显示文案。
 
 ## 低功耗设备专项
 
@@ -147,9 +142,7 @@ alarm: active / inactive
 - 多条配置是否超出单次唤醒窗口；
 - 失败是否被静默忽略。
 
-“第一次加入能用”不足以证明长期兼容。
-
-## 验证证据分层
+## 每个平台要留哪些测试结果
 
 ```text
 脚本能加载
@@ -164,7 +157,7 @@ alarm: active / inactive
 
 每个平台都应保存版本、脚本提交、interview、调试日志、测试动作和预期结果。公开问题单要脱敏设备唯一地址、Network Key、install code 和私有仓库信息。
 
-继续阅读：
+## 延伸阅读
 
 - [ZHA Device Handlers](https://github.com/zigpy/zha-device-handlers)
 - [Zigbee2MQTT 新设备支持](https://www.zigbee2mqtt.io/advanced/support-new-devices/01_support_new_devices.html)

@@ -1,5 +1,6 @@
 ---
-title: SmartThings Edge Driver 发布实战：从本地打包到 Channel 邀请链接
+title: 通过 SmartThings Channel 分发 Edge Driver
+description: 上传驱动后，测试者的 Hub 可能还在运行旧版。沿着驱动版本、Channel 分配和 Hub 安装记录逐项检查。
 date: 2026-07-30 09:30:00
 categories:
   - 生态适配
@@ -11,13 +12,13 @@ tags:
   - CLI
 ---
 
-写完 SmartThings Edge Driver 只是第一步。要让测试者通过一个链接安装 Driver，还要完成云端上传、Channel 版本绑定、Hub 注册、Driver 安装和邀请创建。这些动作处在不同层级，任何一步“成功”都不能替代下一步验证。
+SmartThings 的邀请链接指向一个 Channel。测试者拿到链接后，要把自己的 Hub 注册到该 Channel，再安装里面分配的 Edge Driver 版本。发布新版本时，上传驱动和更新 Channel 是两次操作，漏做后一步，测试者拿到的还是旧版。
 
 <!-- more -->
 
-## 先理解完整链路
+## Driver、Channel 和 Hub 的关系
 
-一条可复用的发布链是：
+第一次分发时，可以用自己的测试 Hub 先跑通安装流程。
 
 ```text
 本地源码
@@ -40,7 +41,7 @@ tags:
 | Driver Channel | 固定并分发一组 Driver 版本 | 通常不公开其管理信息 |
 | Invitation URL | 邀请其他账号加入 Channel | 按分享范围管理 |
 
-邀请链接不是登录 Token。创建邀请后，不需要把 PAT 一起发给测试者；PAT 过期也不等于已经创建的邀请立即失效。
+测试者只需要邀请链接，开发者的 PAT 应留在本机。PAT 到期后，已经创建的邀请也可能继续有效，具体看邀请状态。
 
 ## CLI 认证：PAT 适合临时操作
 
@@ -69,7 +70,7 @@ chmod 600 ~/.config/@smartthings/cli/config.yaml
 
 如果是长期运行的服务集成，应使用 OAuth 2.0 和刷新机制，而不是定期手工更换 PAT。对于偶尔执行一次的 CLI 发布任务，短期 PAT 更简单，但要接受每天重新签发的限制。
 
-## 设备身份：允许别名，但不要放宽匹配
+## 多个设备型号共用一个 Profile
 
 实际项目中，同一类硬件可能因固件批次、销售渠道或身份迁移而报告不同 Model。此时可以让多个精确 fingerprint 指向同一个 Profile：
 
@@ -88,7 +89,7 @@ zigbeeManufacturer:
     deviceLabel: "Motion sensor"
 ```
 
-这表示两个身份共享同一组平台能力，不表示它们的 Zigbee 行为必然完全相同。至少要逐项比较：
+这两个设备会显示相同的平台能力。能否共用处理逻辑，还要对照它们实际的 Zigbee 行为。
 
 - Endpoint、Device ID 与 Server/Client Cluster；
 - Attribute 类型、单位、倍率和无效值；
@@ -110,7 +111,7 @@ local function can_handle(_, _, device)
 end
 ```
 
-只检查 Model、只检查 Manufacturer，或让 fingerprint 与 `can_handle` 使用不同的身份集合，都会造成“选中了 Profile，却没有进入预期 Handler”的隐蔽故障。
+如果 fingerprint 和 `can_handle` 匹配的身份范围不同，就可能出现 App 选对了 Profile，消息却没进入预期 Handler 的情况。两处都要核对 Manufacturer 和 Model。
 
 ## Profile 只声明真实支持的能力
 
@@ -138,11 +139,11 @@ components:
 3. Read Back 或后续 Report 能校正平台状态；
 4. 参数范围和单位与固件一致。
 
-UI 中出现一个字段，只证明 Profile 被平台接受，不证明设备端功能已经闭环。
+对每个在界面上出现的参数，至少改一次值，检查设备收到的命令和返回的状态。
 
-## 本地门禁：先打包，不上传
+## 在本地检查驱动包
 
-在执行任何云端写操作前，先完成本地检查：
+上传之前，先检查目录和依赖。
 
 ```bash
 luac -p src/init.lua
@@ -178,7 +179,7 @@ smartthings edge:drivers:package \
 
 ## 上传 Driver
 
-确认本地门禁通过后，再执行上传：
+本地打包通过后，再上传驱动。
 
 ```bash
 smartthings edge:drivers:package --json <driver-directory>
@@ -191,7 +192,7 @@ Driver ID
 Driver Version
 ```
 
-同一个 Driver 每次重新打包上传都会产生新 Version。后续给 Channel 分配时要使用这次返回的准确版本，不要只记 Driver ID。
+同一个 Driver 再次上传会产生新的 Version。给 Channel 分配驱动时，除了 Driver ID，还得用这次上传返回的版本号。
 
 执行云端写操作前，建议先列出现有资源：
 
@@ -222,7 +223,7 @@ smartthings edge:channels:assign \
   --channel <CHANNEL_ID>
 ```
 
-Channel 锁定的是一个具体 Driver Version。以后上传新版本，不会自动替换 Channel 中的旧版本，也不会自动更新 Hub 上已安装的版本。
+上传新版本后，Channel 仍指向原来分配的版本。测试 Hub 上装的是哪一版也要单独核对。
 
 如果创建 Channel 时遇到 `502` 或响应体为空，不要立即连续重试。先重新查询：
 
@@ -251,7 +252,7 @@ smartthings edge:drivers:install \
   --channel <CHANNEL_ID>
 ```
 
-这两步解决的问题不同：
+Hub 的注册状态和安装状态可以分别查。
 
 - `enroll`：让 Hub 能看到 Channel；
 - `install`：把 Channel 中的某个 Driver 安装到 Hub。
@@ -286,7 +287,7 @@ smartthings edge:channels:invites \
   --channel <CHANNEL_ID>
 ```
 
-核对邀请是否存在、状态是否符合预期、URL 是否对应目标 Channel。不要只以“命令没有报错”作为成功证据。
+查到邀请后，对照状态、URL 和目标 Channel，确认即将发给测试者的是这一条链接。
 
 收到链接的测试者通常需要：
 
@@ -296,11 +297,11 @@ smartthings edge:channels:invites \
 4. 在可用 Driver 中选择并安装；
 5. 在 SmartThings App 中重新添加或迁移目标设备。
 
-第三方 Edge Driver 不等于 SmartThings 官方审核或认证 Driver。邀请页可访问、Driver 可安装，也不能替代真实设备验证和正式生态认证。
+邀请页能打开、Driver 能安装之后，还需要在测试 Hub 上验证设备。第三方分发与 SmartThings 官方审核或认证各有自己的流程。
 
-## 验证结果必须分层
+## 检查测试 Hub 上的安装结果
 
-建议用下面的矩阵记录结果：
+排查“已经上传却还在跑旧版”时，我会把下面几处的版本和状态放在同一张表里。
 
 | 层级 | 最小证据 | 能证明什么 |
 |---|---|---|
@@ -335,9 +336,9 @@ smartthings edge:drivers:logcat --hub-address=<HUB_IP>
 
 示例应使用 `<CHANNEL_ID>`、`<DRIVER_ID>`、`<HUB_ID>` 等占位符。邀请链接虽然不是账号 Token，但获得链接的人可能因此访问测试 Channel，仍应按预期受众控制传播。
 
-## 最后形成可重复的发布节奏
+## 下次更新驱动时
 
-一次稳妥的迭代可以压缩为：
+已有 Channel 可以继续使用。更新时按这个顺序检查版本。
 
 ```text
 精确身份匹配
@@ -350,9 +351,9 @@ smartthings edge:drivers:logcat --hub-address=<HUB_IP>
   -> 最后才分享 Invitation URL
 ```
 
-把每一步的 ID、Version、命令结果和验证结论保存在私有发布记录中；公开文章只保留方法、占位符和经过脱敏的错误现象。这样既能让发布流程可追溯，也不会把认证凭证和测试环境暴露出去。
+每次发布的 ID、版本和命令结果留在私有记录里。这样有人反馈装到旧版时，能逐项核对上传、分配和安装记录。公开示例里只留占位符和脱敏后的错误信息。
 
-官方资料：
+## 官方资料
 
 - [SmartThings CLI 与认证](https://developer.smartthings.com/docs/sdks/cli)
 - [Driver Channels](https://developer.smartthings.com/docs/devices/hub-connected/driver-channels)

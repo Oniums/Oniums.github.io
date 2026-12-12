@@ -1,5 +1,6 @@
 ---
-title: SmartThings Zigbee 第三方设备兼容：Edge Driver 的匹配、映射与测试
+title: SmartThings Zigbee Edge Driver 开发与调试
+description: Hub 如何选中驱动，设备上报又如何变成 App 里的状态？从 fingerprint、Profile 和 Lua Handler 查到实际的 Capability 事件。
 date: 2026-07-29 10:10:00
 categories:
   - 生态适配
@@ -10,7 +11,7 @@ tags:
   - Lua
 ---
 
-SmartThings Edge Driver 在 Hub 本地运行，用 Lua 把 Zigbee 设备行为转换成 SmartThings Capability。兼容工作的核心不是写很多 Handler，而是让 fingerprint、profile、默认处理和设备差异保持一致。
+SmartThings Edge Driver 在 Hub 上运行。设备上报属性时，Driver 用 Lua 把 Zigbee 消息转成 SmartThings 的 Capability 事件。用户在 App 里操作时，Driver 再把控制请求转成设备认识的命令。调试一项功能，两个方向都要走一遍。
 
 <!-- more -->
 
@@ -38,9 +39,9 @@ zigbee-example/
 - `src/`：Zigbee Handler、Capability Handler 与生命周期逻辑；
 - `sub_drivers/`：只覆盖特定设备差异。
 
-## Fingerprint
+## 用 fingerprint 识别设备
 
-Manufacturer-specific fingerprint 适合已知设备：
+已知厂商和型号时，可以用 manufacturer-specific fingerprint 精确匹配。
 
 ```yaml
 zigbeeManufacturer:
@@ -51,13 +52,13 @@ zigbeeManufacturer:
     deviceLabel: "Generic contact sensor"
 ```
 
-字段必须来自设备实际报告，而不是包装名称。
+这两个字段要从设备实际报告中取，包装上的商品名可能和 Model 不同。
 
 SmartThings 也支持按 Profile、Device ID 和 Server/Client Cluster 匹配的 generic fingerprint。它适合真正遵循标准且行为一致的设备；设备存在特殊处理时，精确 Manufacturer/Model 匹配更安全。
 
-## Profile 是平台契约
+## Profile 决定 App 能看到什么
 
-Profile 决定 App 和自动化看到的 Capability：
+App 和自动化能用哪些 Capability，由 Profile 声明。
 
 ```yaml
 name: contact-battery
@@ -93,7 +94,7 @@ defaults.register_for_default_handlers(
 )
 ```
 
-标准功能优先使用默认处理。自定义 `zigbee_handlers` 会覆盖相同 Cluster/Attribute 的默认 Handler，因此只覆盖设备真正偏离标准的部分。
+标准属性先试库里的默认映射。给同一 Cluster 和 Attribute 注册自定义 `zigbee_handlers` 会覆盖默认处理，只需要替换行为有差异的部分。
 
 ## 自定义 Zigbee Handler
 
@@ -138,7 +139,7 @@ Capability command
   -> 等待设备响应或后续 report
 ```
 
-不要在发送后无条件伪造成功状态，除非平台交互明确要求 optimistic update，并且随后有校正机制。
+命令发出后，通常要等设备报告再更新显示。若界面要求先显示预期状态（optimistic update），还要用后续的真实状态纠正它。
 
 ## Reporting 与 doConfigure
 
@@ -167,7 +168,7 @@ ZigbeeDevice 可以登记 configured 或 monitored attributes。设备配置时�
   -> sub-driver C：旧固件 workaround
 ```
 
-避免在每个 Handler 中堆叠大量 Manufacturer/Model 判断。
+这样其他设备仍走默认处理，也省得在每个 Handler 里重复判断厂商和型号。
 
 ## 生命周期
 
@@ -179,7 +180,7 @@ ZigbeeDevice 可以登记 configured 或 monitored attributes。设备配置时�
 - `infoChanged`：Preferences 变化；
 - `removed`：设备移除。
 
-不要把所有网络操作都放在 `init`，否则每次 Driver 重启可能重复配置大量设备。
+尤其要留意 `init` 的调用时机。把全部配置请求放在这里，Driver 一重启，就可能给名下每台设备都重新发一遍。
 
 ## 本地打包与设备验证
 
@@ -191,7 +192,7 @@ smartthings edge:drivers:package \
   path/to/driver
 ```
 
-这个步骤验证包结构，但不证明 Hub 运行正确。上传、Channel 分配和 Hub 安装会改变云端或设备状态，应在明确的测试环境中单独执行。
+这条命令能检查包结构。验证 Hub 上的运行结果，还得在测试环境里上传驱动、给 Channel 分配版本，再把它装到目标 Hub。
 
 Hub 验证时使用 live log：
 
@@ -201,7 +202,7 @@ smartthings edge:drivers:logcat --hub-address=<HUB_IP>
 
 Hub 地址、Channel ID、Driver ID 和认证 Token 不应提交到公开仓库。
 
-## 测试矩阵
+## 真机测试项目
 
 至少覆盖：
 
@@ -216,9 +217,9 @@ Hub 地址、Channel ID、Driver ID 和认证 Token 不应提交到公开仓库�
 9. Preferences 更新；
 10. 未知值和发送失败。
 
-涉及公开 SmartThingsEdgeDrivers 仓库与认证的变更，还应提供官方要求的集成测试。Package build、Hub 实测、公开仓库合入和 Works with SmartThings 认证是四个不同结果。
+如果准备向公开的 SmartThingsEdgeDrivers 仓库提交变更，或申请 Works with SmartThings 认证，还要按各自要求提供集成测试。记录结果时，分别注明本地打包、Hub 实测、仓库合入和认证进度。
 
-官方资料：
+## 官方资料
 
 - [Driver 结构与 Fingerprint](https://developer.smartthings.com/docs/devices/hub-connected/driver-components-and-structure)
 - [Zigbee Driver Structures](https://developer.smartthings.com/docs/edge-device-drivers/zigbee/driver.html)

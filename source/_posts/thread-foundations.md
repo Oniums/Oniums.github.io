@@ -1,5 +1,6 @@
 ---
-title: Thread 基础概念：IPv6 Mesh、设备角色与 Border Router
+title: Thread 网络中的设备角色、IPv6 地址与边界路由器
+description: Thread 设备可以同时拥有多个 IPv6 地址。读日志时，结合地址作用域和节点角色，判断哪些报文需要经过边界路由器。
 date: 2026-07-28 20:10:00
 categories:
   - 无线协议
@@ -10,11 +11,11 @@ tags:
   - Border Router
 ---
 
-Thread 是建立在 IEEE 802.15.4 之上的低功耗 IPv6 Mesh 网络协议。它提供网络连接能力，但不规定灯、传感器或门锁应该有哪些应用 Cluster。
+一台 Thread 设备可以同时有好几个 IPv6 地址，重连后还可能换父节点。要读懂这些变化，需要结合设备在 Mesh 中的角色和地址的作用域。至于灯、传感器或门锁提供哪些功能，要到 Matter 等应用协议里看。
 
 <!-- more -->
 
-## 协议栈位置
+## Thread 在协议栈中的位置
 
 ```text
 Matter 或其他 IP 应用
@@ -24,7 +25,7 @@ Matter 或其他 IP 应用
   -> IEEE 802.15.4 MAC / PHY
 ```
 
-这也是 Matter over Thread 与 Zigbee 的关键区别：Thread 承载 IP，Zigbee 使用自己的 NWK、APS 和应用层体系。
+Thread 在 IEEE 802.15.4 之上承载 IPv6。使用相同无线底层的 Zigbee 则有自己的 NWK、APS 和应用层。
 
 ## 常见设备角色
 
@@ -38,15 +39,13 @@ Matter 或其他 IP 应用
 | Sleepy End Device | 周期性向父节点 Poll，适合低功耗 |
 | Border Router | 在 Thread Mesh 与相邻 IP 网络之间路由 |
 
-Leader 不是所有报文的中央转发器。角色可以变化，网络会根据拓扑自动维护 Router 集合。
+Leader 维护当前分区的路由器集合。普通报文可以直接经其他 Router 转发，网络会随拓扑变化调整路由器集合。
 
-## Border Router 不是应用网关
+## 边界路由器负责转发哪些数据
 
-Thread Border Router 的核心职责是 IP 路由和网络数据传播。它让 Thread 节点能与 Wi-Fi/Ethernet 等相邻 IPv6 网络通信。
+Thread Border Router 在 Thread Mesh 和相邻的 Wi-Fi、以太网等 IPv6 网络之间转发报文，传播网络数据。一张 Thread 网络可以部署多台边界路由器，减少对单台设备的依赖。
 
-它通常不负责把一个应用协议翻译成另一个应用协议。Zigbee-to-Matter Bridge 执行的是应用数据模型映射，与 Thread Border Router 是不同角色。
-
-一个 Thread 网络可以有多个 Border Router，从而减少单点依赖。
+如果还要把 Zigbee 的属性转换成 Matter 属性，就涉及应用层的数据模型映射，这部分工作由 Zigbee-to-Matter Bridge 完成。
 
 ## Thread 网络凭据
 
@@ -69,9 +68,9 @@ Thread 节点通常具有多类 IPv6 地址：
 - Border Router 提供前缀形成的地址；
 - 多播地址。
 
-因此，看到一个 IPv6 地址变化不一定代表节点身份变化。排障要结合地址类型、作用域、接口和 Node 身份。
+排查地址变化时，先看变的是哪种地址，属于哪个接口和作用域，再对照节点身份。路由位置变了，仍可能是原来那台设备。
 
-## Attach 的高层流程
+## 设备如何找到父节点并完成 Attach
 
 ```text
 扫描与发现 Partition
@@ -82,7 +81,7 @@ Thread 节点通常具有多类 IPv6 地址：
   -> IPv6 可达
 ```
 
-Thread Attach 成功只证明网络层建立。Matter 还需要 operational discovery、CASE 和应用交互。
+设备成功附着到 Thread 网络后，Matter 控制器还要完成运行发现、建立 CASE 会话，才能继续应用交互。
 
 ## 低功耗与父节点
 
@@ -94,9 +93,9 @@ Sleepy End Device 关闭接收机来省电，通过父节点缓存和周期性 P
 - 重试和父节点切换；
 - 设备醒来后的处理预算。
 
-过度延长 Poll 周期会降低功耗，但也可能造成控制延迟、消息过期或 commissioning 超时。
+把 Poll 周期拉长，接收机唤醒的次数就少了。代价是下行命令可能要多等一轮，极端情况下消息会过期，配网也可能超时。
 
-## 抓包识别
+## 在抓包里辨认 Thread 流量
 
 Thread 抓包常见层级包括：
 
@@ -107,9 +106,9 @@ Thread 抓包常见层级包括：
 - CoAP；
 - 加密后的 Matter 消息。
 
-Thread Network Key 可以帮助分析 Thread 网络层，但不能因此解密 Matter CASE 业务负载。
+有了目标网络的 Thread Network Key，可以分析受它保护的网络层报文。Matter 的 CASE 会话另有端到端保护，应用负载仍可能是密文。
 
-继续阅读：
+## 延伸阅读
 
 - [Thread 官方概览](https://threadgroup.org/what-Is-thread/overview)
 - [Thread Network Fundamentals](https://www.threadgroup.org/Portals/0/documents/support/Thread%20Network%20Fundamentals_v3.pdf)

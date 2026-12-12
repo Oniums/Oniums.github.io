@@ -52,5 +52,5 @@ description: 比较单次采样、连续阈值监测和 MCU 定时采样在功�
 
 ## 关联内容
 
-- [环境光传感器：IRQ、单次采样与低功耗取舍](/posts/ambient-light-sensor-low-power-sampling/)
+- [电池设备的环境光采样与功耗估算](/posts/ambient-light-sensor-low-power-sampling/)
 - [Oniums Lab 实验记录](/experiments/)

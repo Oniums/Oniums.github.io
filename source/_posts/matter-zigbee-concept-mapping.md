@@ -1,5 +1,6 @@
 ---
-title: Matter 与 Zigbee 关系映射：相似名词不等于相同协议
+title: Matter 与 Zigbee 的数据模型和桥接映射
+description: 桥接 Zigbee 设备时，两边都能看到 Endpoint 和 Cluster。映射属性前，还要核对数据类型、取值和读写行为。
 date: 2026-07-28 20:00:00
 categories:
   - 无线协议
@@ -10,7 +11,7 @@ tags:
   - 协议分层
 ---
 
-Matter 和 Zigbee 都使用 Endpoint、Cluster、Attribute、Command 等概念，但它们的网络、安全和设备生命周期不同。做迁移或 Bridge 时，可以映射业务语义，不能按名字直接替换协议结构。
+把 Zigbee 设备接到 Matter 桥上，两边的设备描述里都能看到 Endpoint、Cluster 和 Attribute。名字很熟悉，映射时仍要逐项核对。例如一个可写属性，除了值的含义，还要看读写方向、权限以及状态变化后怎样通知控制器。
 
 <!-- more -->
 
@@ -27,7 +28,7 @@ Matter 和 Zigbee 都使用 Endpoint、Cluster、Attribute、Command 等概念�
 | 日常单播安全 | CASE | NWK Security，可叠加 APS Link Key |
 | 初次配置 | PASE + 网络配置 + NOC | BDB commissioning + Key 流程 |
 
-共享 IEEE 802.15.4 不代表空口互通。Matter over Thread 帧不能由 Zigbee 节点直接当作 ZCL 消息处理。
+即使两边都用 IEEE 802.15.4，Zigbee 节点也无法直接把 Matter over Thread 的报文当成 ZCL 消息处理。
 
 ## 数据模型对照
 
@@ -42,9 +43,9 @@ Matter 和 Zigbee 都使用 Endpoint、Cluster、Attribute、Command 等概念�
 | Event | Reporting 或专用 Command | 通常没有统一一一对应 |
 | FeatureMap | Optional 能力与 PICS | 表达方式不同 |
 
-迁移时应从业务语义出发，而不是复制数值 ID。
+两边恰好使用了相同的数字 ID，也要按各自规范核对数据类型和功能含义。
 
-## 入网与 commissioning 对照
+## 设备怎样加入网络和管理域
 
 ```text
 Matter:
@@ -54,17 +55,13 @@ Zigbee:
 扫描 -> 关联 -> Network Key -> 安全通信 -> TCLK/BDB -> 应用发现
 ```
 
-两边都有“发现、鉴权、配网、建立长期身份”的目标，但协议消息、凭据和成功锚点完全不同。
+对照入网日志时，需要把各自的发现结果、认证消息和凭据写入记录对应到表中的阶段。
 
-## 安全概念不要硬映射
+## 两边各自使用的凭据
 
-- Matter Fabric 不是 Zigbee PAN；
-- Matter NOC 不是 Zigbee Network Key；
-- Matter PASE setup passcode 不是 Zigbee install code；
-- Matter CASE 不是 Zigbee APS 加密；
-- Matter Device Attestation 不等于 Zigbee Trust Center 准入。
+Matter 的 Fabric 用来管理节点身份，同一个节点可以加入多个 Fabric。节点在各个 Fabric 中使用各自的 NOC，通过 CASE 建立安全会话。Zigbee 的 PAN 描述无线网络，网络内的设备共享 Network Key，APS 层还可以使用链路密钥保护通信。
 
-它们只能在安全目的层面类比，不能在实现或日志中互换。
+首次配网时，Matter 使用配网码建立 PASE 会话，再通过设备证明检查产品身份。Zigbee 集中式网络由 Trust Center 决定是否接纳设备，采用 Install Code 时还会用它派生初始链路密钥。
 
 ## Thread 与 Zigbee 的位置
 
@@ -72,7 +69,7 @@ Matter 可以运行在 Thread、Wi-Fi 或 Ethernet 上。Thread 提供 IPv6 Mesh
 
 Zigbee 从网络到应用数据模型形成另一条完整栈。二者都可能占用 2.4 GHz IEEE 802.15.4 信道，因此还要考虑射频共存，但不能因为底层相同就混用密钥或抓包过滤器。
 
-## Bridge 真正映射什么
+## Bridge 需要维护哪些状态
 
 Zigbee-to-Matter Bridge 通常需要维护：
 
@@ -84,11 +81,11 @@ Zigbee-to-Matter Bridge 通常需要维护：
 6. Zigbee reporting 与 Matter subscription；
 7. Zigbee 网络安全边界与 Matter Fabric 访问控制。
 
-Bridge 不是透明转发器。它终止两边协议，并在应用层重建语义。
+桥接器在一侧收完并解析消息，再按另一侧的模型生成相应的状态或命令。
 
-## 一个映射检查表
+## 逐项核对映射
 
-对每项功能记录：
+每个功能都可以照下面的格式留一份记录。
 
 | 字段 | 内容 |
 |---|---|

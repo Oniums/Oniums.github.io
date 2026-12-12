@@ -1,5 +1,6 @@
 ---
-title: Zigbee2MQTT 第三方设备兼容：External Converter 开发与验证
+title: Zigbee2MQTT 外部转换器的开发与验证
+description: Zigbee2MQTT 已经识别设备，却少了预期属性。用外部转换器在本地调试设备匹配、上报解析和控制命令。
 date: 2026-07-29 10:20:00
 categories:
   - 生态适配
@@ -10,23 +11,21 @@ tags:
   - MQTT
 ---
 
-Zigbee2MQTT 使用 zigbee-herdsman-converters 把 Zigbee 消息转换成 MQTT 状态和命令。External Converter 可以在不修改正式安装包的情况下开发和验证新设备支持。
+Zigbee2MQTT 已经识别出设备，却没有显示某个属性时，可以先看它收到了什么报文，再查对应的转换规则。外部转换器（External Converter）可以直接加载到本地环境，调试新规则时不用改 Zigbee2MQTT 安装包。
 
 <!-- more -->
 
-## 开始前先做三件事
+## 写转换器前要核对的设备信息
 
 1. 检查设备是否已在 Zigbee2MQTT 开发分支获得支持；
 2. 把日志级别设为 Debug；
 3. 完成设备 interview，并保存 Endpoint、Cluster 与 Basic 信息。
 
-能加入网络只代表 Zigbee2MQTT 可以访问设备，不代表已有 converter 能理解它。
+设备入网后，Zigbee2MQTT 还需要通过 zigbee-herdsman-converters 把上报转换成 MQTT 状态，或把控制请求转换成 Zigbee 命令。
 
-## 先生成外部定义
+## 从设备描述生成外部定义
 
-当前 Zigbee2MQTT 前端可以在设备的 Dev console 中生成 external definition。生成结果基于发现到的标准 Cluster，应先验证 Exposes 页面中的能力是否真实可用。
-
-自动生成的定义是起点，不是最终结论：
+打开设备的 Dev console，生成 external definition。这份定义依据访谈中发现的标准 Cluster 生成。接下来打开 Exposes 页面，逐项试读或操作，看看哪些功能已经可用。
 
 - 设备可能没有上报全部能力；
 - 厂商 Cluster 无法自动理解；
@@ -58,7 +57,7 @@ export default {
 };
 ```
 
-Modern extends 会组合常见的 `fromZigbee`、`toZigbee`、`exposes` 和配置逻辑。能复用时优先复用，减少重复的解析和 reporting 代码。
+Modern Extend 把常用的 `fromZigbee`、`toZigbee`、`exposes` 和设备配置组合在一起。温湿度和电量使用标准属性时，通常能省去手写解析和上报配置的工作。
 
 ## External Converter 放在哪里
 
@@ -75,7 +74,7 @@ data/
 
 当前版本对外部 JavaScript 有额外安全控制。它会在 Zigbee2MQTT 进程中执行任意代码，只应在隔离的开发环境中启用，并只加载经过审查的来源。
 
-## 什么时候使用 fromZigbee
+## fromZigbee 解析设备上报
 
 `fromZigbee` 负责把设备发来的消息转换成平台状态或 action：
 
@@ -96,9 +95,9 @@ Attribute Report / Read Response / Cluster Command
 - 是否已存在可复用 converter；
 - 是否已经被某个 modern extend 覆盖。
 
-不要用一个接受所有消息的 converter 隐藏未知数据。
+如果先用一个通配的 converter 吞掉所有消息，日志里看不到提示，遗漏的属性反而更难找。
 
-## 什么时候使用 toZigbee
+## toZigbee 处理读写和控制请求
 
 `toZigbee` 把 MQTT Set/Get 转换成 Attribute Read/Write 或 Cluster Command。必须定义：
 
@@ -110,9 +109,9 @@ Attribute Report / Read Response / Cluster Command
 - 写入后的状态确认策略；
 - 错误返回。
 
-下发函数返回成功不等于设备状态已经改变。应结合响应、Read Back 或后续 Report。
+下发函数返回后，检查设备响应，再看回读结果或后续报告里的值有没有变化。
 
-## Exposes 是公开契约
+## Exposes 决定平台能读写哪些属性
 
 `exposes` 决定前端和 MQTT 使用者看到什么。每个 property 应明确：
 
@@ -125,9 +124,9 @@ Attribute Report / Read Response / Cluster Command
 - Endpoint 后缀；
 - 描述。
 
-一旦用户用 property 编写自动化，随意改名会造成兼容破坏。显示文案可以优化，但 MQTT property 应保持稳定。
+MQTT property 经常被直接写进自动化。只想改界面显示时，保留原来的 property 名，再调整显示文案。
 
-## Configure 与 reporting
+## 在 configure 中配置上报
 
 设备没有主动上报时，可能需要在 `configure` 中：
 
@@ -136,7 +135,7 @@ Attribute Report / Read Response / Cluster Command
 - 读取倍率、除数或初始状态；
 - 设置厂商初始化属性。
 
-对 Sleepy End Device，配置必须落在唤醒窗口，并验证失败重试。不要假设一次 `configure` 成功就会永久保留；还要测试断电、rejoin 和恢复出厂。
+对休眠终端，配置请求要落在唤醒窗口内，还得测试错过窗口后能否重试。设备断电、重新入网和恢复出厂后，再分别检查上报配置。
 
 ## 匹配多个设备变体
 
@@ -151,7 +150,7 @@ Attribute Report / Read Response / Cluster Command
   -> 设备或固件差异
 ```
 
-不要把所有变体堆进一个充满 Model 判断的转换函数。
+把共用逻辑留在 extend 里，设备差异放到各自的定义中，转换函数就不用反复判断 Model。
 
 ## 验证清单
 
@@ -166,9 +165,9 @@ Attribute Report / Read Response / Cluster Command
 9. 设备断电和 rejoin 后恢复；
 10. Debug 日志没有未解释的消息和异常。
 
-External Converter 验证完成后，可按 zigbee-herdsman-converters 当前结构转成正式 TypeScript definition 并提交上游。发布版本已经包含支持后，应移除本地 converter，避免重复匹配。
+外部转换器验证通过后，可以按 zigbee-herdsman-converters 的目录结构整理成 TypeScript 定义，提交上游。等实际安装的版本已经包含这项支持，再移走本地转换器，避免重复匹配。
 
-官方资料：
+## 官方资料
 
 - [支持新设备](https://www.zigbee2mqtt.io/advanced/support-new-devices/01_support_new_devices.html)
 - [External Converters](https://www.zigbee2mqtt.io/advanced/more/external_converters.html)

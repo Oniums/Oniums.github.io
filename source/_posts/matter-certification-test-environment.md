@@ -1,5 +1,6 @@
 ---
-title: Matter 认证环境搭建：Test Harness、DUT 与网络基础设施
+title: 搭建 Matter 认证测试环境
+description: 搭建 Matter 预认证环境时，除了接好被测设备和参考节点，还要核对 Test Harness、PICS 和网络配置，方便复测。
 date: 2026-07-28 19:50:00
 categories:
   - 认证实践
@@ -10,13 +11,13 @@ tags:
   - 环境搭建
 ---
 
-Matter 认证环境不是一台电脑加一个 `chip-tool`。稳定的预认证环境需要把 Test Harness、Device Under Test、参考节点、网络基础设施、PICS 和版本证据作为一个整体管理。
+同一台设备跑同一条 Matter 用例，换了一版测试脚本，结果就可能不同。搭预认证环境时，我会把 Test Harness、参考节点、被测设备（DUT）、网络配置和 PICS 的版本一起记下来，方便复测时还原现场。
 
 <!-- more -->
 
-## 先冻结版本组合
+## 确定测试版本
 
-在安装前确认：
+安装前，先把下面几项与测试计划核对一遍。
 
 - 目标 Matter Specification 版本；
 - 对应 Test Plan、PICS/PIXIT 和 CCB；
@@ -26,9 +27,9 @@ Matter 认证环境不是一台电脑加一个 `chip-tool`。稳定的预认证�
 - 认证路径：完整产品、平台或派生产品；
 - 实验室接受的设备与辅助硬件。
 
-Test Harness、SDK、测试脚本和 PICS 之间存在版本配套关系。只更新其中一项可能制造环境假失败。
+Test Harness 根据 PICS 选择用例，脚本又依赖配套的 SDK。只升级其中一项，原先能跑的用例就可能在准备阶段失败。
 
-## 推荐架构
+## 测试网络拓扑
 
 ```text
 浏览器工作站
@@ -48,9 +49,7 @@ Wi-Fi / Ethernet DUT 还需要稳定、可控且支持 IPv6 与组播的局域�
 
 ## 硬件准备
 
-当前官方 Test Harness 用户指南以 Raspberry Pi 4 或 5、至少 8 GB RAM 和至少 64 GB 存储作为完整环境的基础示例。Thread DUT 还需要受支持固件的 RCP。
-
-实际送测前以对应 Test Harness 版本的用户指南为准，不要把这组规格当作永久不变的认证要求。
+本文参考的 Test Harness 用户指南以 Raspberry Pi 4 或 5、至少 8 GB 内存和 64 GB 存储为例。测试 Thread 设备还需要装有受支持固件的 RCP。准备送测环境时，按所用 Test Harness 版本核对相应的指南。
 
 建议额外准备：
 
@@ -84,7 +83,7 @@ Matter 对本地网络提出的典型基础要求：
 5. 先用官方参考节点完成环境冒烟测试；
 6. 再接入自己的 DUT。
 
-不要把 `main` 分支当天状态当作认证基线，也不要在问题出现后无记录地升级整个环境。
+环境搭好后，记下实际使用的提交。若要升级某个组件，先留一份原配置，方便回到同一基线复测。
 
 ## DUT 准备
 
@@ -100,9 +99,9 @@ DUT 至少应支持：
 
 开发测试凭据与认证/量产凭据必须隔离。正式认证是否要求独立 provisioned DUT 及具体样机数量，应按当前计划和实验室要求执行。
 
-## PICS 驱动测试
+## 用 PICS 选择测试项
 
-Test Harness 根据 PICS 选择适用用例。推荐流程：
+Test Harness 根据 PICS 选择适用用例。可以按下面的顺序核对。
 
 ```text
 审查 Data Model
@@ -113,11 +112,11 @@ Test Harness 根据 PICS 选择适用用例。推荐流程：
   -> 运行并审查原始日志
 ```
 
-用例没被选中不自动表示“不适用”，也可能是 PICS 填错。
+如果预期的用例没出现，先回查对应的 PICS 选项是否填对。
 
-## 环境验收
+## 用参考节点验收环境
 
-在测试产品功能前，先证明环境：
+开始测产品功能前，逐项确认测试工具与网络能正常工作。
 
 - Web UI、Backend 与数据库健康；
 - 参考 Commissioner / Accessory 可运行；
@@ -139,9 +138,9 @@ Test Harness 根据 PICS 选择适用用例。推荐流程：
 - Test Harness、DUT、OTBR 和抓包日志；
 - 用例结果与人工操作记录。
 
-先用参考节点区分“环境坏了”还是“DUT 有问题”，再进入产品代码分析。
+同一条用例在参考节点上也失败时，优先查脚本版本和网络环境。参考节点能通过，再比较 DUT 在哪一步出现差异。
 
-官方入口：
+## 官方资料
 
 - [Matter Test Harness User Guide](https://github.com/project-chip/certification-tool/blob/main/docs/Matter_TH_User_Guide/Matter_TH_User_Guide.adoc)
 - [CSA 认证工具](https://csa-iot.org/certification/tools/)

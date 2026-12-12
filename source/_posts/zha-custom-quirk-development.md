@@ -1,5 +1,6 @@
 ---
-title: ZHA 第三方设备兼容：用 V2 Quirk 精确匹配和映射实体
+title: 用 ZHA V2 Quirk 匹配设备和映射实体
+description: IAS Zone 的一个属性可以包含多种状态。用 QuirkBuilder 匹配设备，把其中的防拆标志单独显示为 Home Assistant 实体。
 date: 2026-07-29 10:30:00
 categories:
   - 生态适配
@@ -10,13 +11,13 @@ tags:
   - Python
 ---
 
-ZHA Quirk 是 Zigpy 与 Home Assistant 之间的设备适配层。它适合修正非标准描述符、补充厂商 Cluster，或把已有 Zigbee 属性映射成正确的 Home Assistant Entity。
+ZHA 收到设备报告后，还要把其中的属性解释成 Home Assistant 实体。比如 IAS Zone 的 `zone_status` 把好几种状态放在同一个位图里，要单独显示防拆状态，就可以用 V2 Quirk 把 Tamper 位映射成一个二进制传感器。
 
 <!-- more -->
 
-## Quirk 的边界
+## 哪些问题适合用 Quirk 处理
 
-一个 Quirk 通常包含：
+Quirk 位于 zigpy 和 Home Assistant 之间，可以修正设备描述、补充厂商 Cluster，也能像上面的防拆状态那样，为已有属性增加实体。常用的组成部分有以下几项。
 
 - Matcher：识别 Manufacturer、Model 和可选的设备条件；
 - Cluster modification：增加、移除或替换 Cluster；
@@ -24,11 +25,11 @@ ZHA Quirk 是 Zigpy 与 Home Assistant 之间的设备适配层。它适合修�
 - Automation trigger：把遥控器命令映射成设备动作；
 - Reporting configuration：声明需要配置的属性上报。
 
-Quirk 不会修复射频、入网安全或设备没有发送报文的问题。先确认目标报文确实到达 Zigpy，再处理映射。
+动手写之前，先在 zigpy 日志里确认目标报文已经到达。如果设备没有发出报告，或者无线传输、入网安全处理出了问题，修改实体映射也接不到数据。
 
-## 优先使用 V2 QuirkBuilder
+## 用 V2 QuirkBuilder 声明防拆实体
 
-当前 zha-device-handlers 推荐新适配使用声明式 `QuirkBuilder`。一个只补充 IAS Zone Tamper 实体的通用示例：
+下面用 `QuirkBuilder` 给已有的 IAS Zone Cluster 补一个实体。
 
 ```python
 from zigpy.zcl.clusters.security import IasZone
@@ -51,9 +52,9 @@ from zhaquirks.builder import BinarySensorDeviceClass, QuirkBuilder
 )
 ```
 
-这个示例假设设备已经正确提供 IAS Zone Cluster，只是平台需要把 `zone_status` 的 Tamper 位拆成独立实体。它没有虚构 Cluster，也没有改变空口数据。
+这里直接从 `zone_status` 里取 Tamper 位，设备发来的报文格式照旧。
 
-## Matcher 为什么经常失败
+## Quirk 没有匹配上时查什么
 
 先从 ZHA Device Signature 或调试日志确认：
 
@@ -63,11 +64,11 @@ from zhaquirks.builder import BinarySensorDeviceClass, QuirkBuilder
 - 每个 Endpoint 的 Profile、Device Type；
 - Server / Client Cluster。
 
-字符串必须与设备实际返回完全一致。营销名称、包装型号和 Basic Cluster Model 可能不同。
+匹配时，Manufacturer 和 Model 要与设备实际返回的字符串完全一致。包装上的商品名和 Basic Cluster 中的 Model 可能相差好几个字符。
 
-如果多个固件共享 Manufacturer/Model 但行为不同，可使用固件版本过滤或更具体条件，避免一个 workaround 覆盖所有版本。
+如果多个固件共用 Manufacturer 和 Model，只有部分版本需要特殊处理，就再加版本过滤或更具体的匹配条件。
 
-关于版本范围、未知版本回退与实体一致性的完整示例，见 [同一款 Zigbee 设备，不同固件怎么适配？ZHA Quirk 的版本兼容实践](/posts/zha-firmware-version-compatibility-guide/)。
+关于版本范围、未知版本回退与实体一致性的完整示例，见 [ZHA Quirk 如何兼容同一型号的不同固件版本](/posts/zha-firmware-version-compatibility-guide/)。
 
 ## 什么时候替换 Cluster
 
@@ -99,7 +100,7 @@ ZHA 中：
 
 命令定义的方向也要与 Zigpy 当前 API 一致。升级 Zigpy 时，如果命令定义模型发生变化，应保持 Command ID、载荷类型和空口序列化不变。
 
-## Entity 映射注意点
+## Entity 的名称和标识
 
 建立 Entity 时核对：
 
@@ -125,9 +126,9 @@ zha:
 
 把 Python 文件放入该目录后重启 Home Assistant。随后在设备信息与日志中确认实际加载的 Quirk 类。
 
-如果 Quirk 已匹配但新实体仍未出现，可先执行重新配置；只有在确认平台没有重建设备实体时，再评估删除并重新配对。重新配对不是验证 Matcher 的替代方法。
+已经匹配但实体没出现时，可以先重新配置设备，观察平台有没有重建实体。只有确认需要重建、现有办法又不奏效时，才考虑删除后重新配对。
 
-## 最小验证
+## 代码检查和真机验证
 
 开发仓库中的常见检查：
 
@@ -158,7 +159,7 @@ pytest path/to/relevant_tests.py
 | 多个 Quirk 冲突 | Matcher 是否过宽、版本是否重复注册 |
 | 升级后警告 | Zigpy/ZHA API 与命令定义版本 |
 
-正式贡献前应遵守仓库当前的格式、类型检查、测试和贡献说明。官方入口：
+准备向上游提交时，按仓库当前的贡献说明运行格式、类型检查和测试。
 
 - [zha-device-handlers](https://github.com/zigpy/zha-device-handlers)
 - [Home Assistant ZHA 集成](https://www.home-assistant.io/integrations/zha/)

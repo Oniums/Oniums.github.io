@@ -1,5 +1,6 @@
 ---
-title: Matter over Thread 入网为什么这么复杂？与 Zigbee 一步一步对照看懂
+title: Matter over Thread 与 Zigbee 的入网流程对照
+description: 同样是添加一只门磁，Matter over Thread 和 Zigbee 在发现设备、分配凭据和接收状态更新时，走的是两套流程。
 date: 2026-07-30 10:00:00
 categories:
   - 无线协议
@@ -11,39 +12,20 @@ tags:
   - 入网
 ---
 
-Zigbee 设备打开允许加入、搜索网络、获得密钥，似乎就能完成入网。Matter over Thread 为什么还要扫码、连接 Bluetooth LE、建立临时安全通道、验证设备证书、写入长期身份、加入 Thread，再切换到 IP 网络重新连接？
-
-这些步骤是在把简单问题复杂化，还是在解决不同的问题？
+看配网日志时，Matter over Thread 设备已经连上蓝牙，后面却还会出现一次服务发现和安全会话建立。原因就在于两次通信走的路径不同。最初，手机借 BLE 把网络参数和运行凭据交给设备。等设备接入 Thread，控制器还要在 IP 网络上找到它，用刚装好的证书建立会话。
 
 <!-- more -->
 
-本文跟随一台刚恢复出厂的门磁传感器，从拆箱一直走到 App 能稳定显示“门已打开”或“门已关闭”。每走一步，我们都回答五个问题：
+Zigbee 设备从扫描网络到接收应用命令，一直在同一套协议栈内通信。把两边日志按发生时间逐条对应，很容易把作用不同的步骤配成一对。下面按设备在每个阶段拿到了什么、接下来能做什么来比较。
 
-1. 现在是谁在和谁通信？
-2. 设备得到了什么？
-3. 为什么需要这一步？
-4. Zigbee 在相近阶段怎样处理？
-5. 成功到这里，还不能证明什么？
-
-## 先限定比较范围
-
-“Matter 入网”和“Zigbee 入网”都不只有一种路径。为了让两条时间线能够真正对齐，本文只比较两个最常见的首次入网场景：
+## 两种首次入网流程
 
 - Matter over Thread：恢复出厂的设备，通过常见的 Bluetooth LE 临时通道，加入已有 Thread 网络和 Matter Fabric；
 - Zigbee：Factory New 设备，通过 Network Steering，加入采用集中式安全模型的 Zigbee 网络。
 
-本文不把下面这些分支混进主线：
+已联网的 Matter 设备还可以直接通过 IP 配网，已有管理员也能把设备加入另一个 Fabric。Zigbee 的 Rejoin、Touchlink、分布式安全网络，以及较新版本的 Zigbee Direct、动态密钥协商和批量配网，都有各自的流程。下面以首次添加电池门磁为例，一直看到 App 能收到开关门状态为止。
 
-- 已经连接 IP 网络的 Matter On-network Commissioning；
-- Matter 的第二管理员和多 Fabric；
-- Zigbee Rejoin、Touchlink、分布式安全网络；
-- 新版 Zigbee 增加的 Zigbee Direct、动态密钥协商和批量 commissioning。
-
-这些分支会改变部分消息和安全步骤，但不会改变本文最重要的分析方法：**先分清网络接入、初始信任、长期身份和应用可用是四件不同的事。**
-
-## 第 0 章：阅读前先认识几个角色
-
-先不要急着记 PASE、CASE、NOC 等缩写。理解下面这些角色，已经足够开始阅读。
+## 配网时谁在和谁通信
 
 | 名词 | 先用一句人话理解 | 不要误解成 |
 |---|---|---|
@@ -61,9 +43,7 @@ Zigbee 设备打开允许加入、搜索网络、获得密钥，似乎就能完�
 
 在实际产品里，一个家庭中枢可能同时承担 Matter Commissioner、Matter Controller 和 Thread Border Router；一个 Zigbee 网关也可能同时包含 Coordinator、Trust Center 和应用管理功能。
 
-**装在同一个盒子里，不代表这些角色是同一件事。**
-
-### 两边的简化关系
+### 两套网络的连接关系
 
 ```text
 Matter over Thread
@@ -96,15 +76,11 @@ Zigbee 网关
           Zigbee 门磁
 ```
 
-如果还分不清三者的位置，可以先阅读[《Matter、Thread 与 Zigbee：先分清它们在哪一层》](/posts/matter-thread-zigbee-layers/)。
+协议栈的分层图见[Matter、Thread 和 Zigbee 在协议栈中的位置](/posts/matter-thread-zigbee-layers/)。
 
-## 第 1 章：两台门磁加入的是同一种“网”吗？
+## 接入网络和取得控制权限
 
-### 先提出疑问
-
-Matter over Thread 和 Zigbee 都可能使用 2.4 GHz IEEE 802.15.4。既然无线底层相似，为什么入网流程不能也做成一样？
-
-### Zigbee 更像一套完整的小区系统
+### Zigbee 的网络与应用
 
 在本文讨论的经典集中式 Zigbee 网络里，设备从扫描网络开始，随后建立父子关系、获得网络地址和 Network Key，最后被网关识别出应用能力。
 
@@ -116,104 +92,53 @@ Zigbee 自己定义了：
 - NWK、APS 层怎样保护通信；
 - Endpoint、Cluster、Attribute 怎样表达设备功能。
 
-它很像一个同时负责道路、门禁、住户管理和物业服务的小区系统。
+### Thread 联网，Matter 管理设备身份
 
-### Matter over Thread 是两层组合
+门磁需要一份 Thread 网络资料来接入 IPv6 Mesh，还需要一套 Matter 运行凭据来加入 Fabric。用户通常只操作一次，设备上却能分别查到这两组状态。
 
-Matter over Thread 则把问题拆开：
-
-- Thread 回答：设备怎样获得一条低功耗 IPv6 通信道路？
-- Matter 回答：设备是谁、属于哪个家庭信任域、谁可以控制它、它有哪些标准能力？
-
-因此，一台 Matter over Thread 门磁要完成两类登记：
-
-1. 获得 Thread 网络资料并接入 Thread Mesh；
-2. 获得 Matter 运行身份并加入一个 Fabric。
-
-这两个结果经常在同一次用户操作中完成，但不是同一层协议状态。
-
-### 为什么要这样拆开？
-
-拆开的好处是：
+这种分工给控制器和边界路由器带来几个便利。
 
 - Matter 身份不必绑定在某个父节点或某个临时 IPv6 路由位置上；
 - 同一个 Matter Fabric 可以包含 Thread、Wi-Fi 和 Ethernet 设备；
 - Thread Border Router 只需要路由 IP 数据，不必理解门磁、灯或门锁；
 - Matter 可以在应用层统一身份、权限和数据模型。
 
-代价也很直接：
+调试时也得多关心几处状态。
 
 - 网络凭据和 Matter 身份凭据要分别管理；
 - 配网要跨越 Bluetooth LE、Thread、IPv6 和 Matter 安全会话；
-- “连接成功”出现了更多不同层次。
+- 控制器连上设备、设备接入 Thread 和应用能读到属性，分别需要不同的日志来确认。
 
-> **如果不拆开会怎样？**
->
-> 网络拓扑、应用身份和生态管理会更加紧密地绑定在一起。系统可能更直接，但跨不同 IP 承载、多管理员和统一访问控制会更依赖网关或厂商自己的设计。
+## 允许配网的时间窗口
 
-> **到这里证明了什么？**
->
-> 我们只理解了两种架构的目标，还没有开始真正入网。
+### Matter 设备开放配网窗口
 
-## 第 2 章：为什么要先打开一个“允许加入”的窗口？
+恢复出厂后，设备通常会自动开放配网窗口（Commissioning Window），有些产品需要按键触发。在这里，门磁会发出 BLE 广播，附近的配网控制器（Commissioner）可以开始发现它。窗口有时限，能减少用户没有操作时的无效连接尝试。
 
-### Matter：设备先表示“我现在可以办理登记”
-
-恢复出厂的 Matter 设备通常会进入可 commissioning 状态，或者由用户按键主动打开 Commissioning Window。设备随后通过支持的发现方式告诉附近的 Commissioner：“我现在接受入网。”
-
-在本文的典型场景里，这通常包括 Bluetooth LE 广播。
-
-窗口不会永远开放，因为长期允许陌生控制端尝试建立初始会话，会增加无意义连接和攻击面。用户明确触发配网，也能把一次现实世界中的操作与后续网络操作联系起来。
-
-### Zigbee：网关和设备两边都要准备好
+### Zigbee 网络开放 Permit Join
 
 Zigbee 网关通常先打开 Permit Join。Factory New 设备启动 Network Steering，在配置的信道集合中寻找允许加入的网络。
 
-这里要区分两件事：
-
-- Permit Join：网络允许新设备提出申请；
-- 设备最终被接纳：还要经过关联和安全准入。
-
-看到 Permit Join 已打开，不代表任何附近设备都已经成为网络成员。
-
-### 可以怎样类比？
+在 Permit Join 期间，设备可以提出加入申请。等它完成关联，再通过网络的安全准入，才具备正常通信的条件。
 
 | 目的 | Matter over Thread | Zigbee |
 |---|---|---|
-| 设备表示愿意办理入网 | Commissioning Window / Commissionable 广播 | Factory New + Network Steering |
+| 设备准备配网 | Commissioning Window / Commissionable 广播 | Factory New + Network Steering |
 | 网络侧允许新设备申请 | Commissioner 开始添加流程 | Permit Join |
 | 最终准入 | 后续 PASE、Attestation、NOC 等 | Association、Trust Center 安全流程等 |
 
-Commissioning Window 和 Permit Join 的目的相近，但它们不是同一条协议命令。
+## Matter 扫码和 Zigbee 扫网
 
-> **如果没有窗口会怎样？**
->
-> 设备或网络可能长期接受未经用户触发的入网尝试，既浪费资源，也难以把“用户正在添加这台设备”与无线世界里的请求对应起来。
+### 二维码里有什么
 
-> **到这里证明了什么？**
->
-> 只证明双方进入了“可以尝试添加”的状态，还没有找到彼此，更没有建立安全关系。
-
-## 第 3 章：为什么 Matter 要扫码，而 Zigbee 常常自己搜索网络？
-
-### 扫码不是无线连接
-
-Matter 二维码或手动配对码携带的是 Onboarding Payload，也就是帮助 Commissioner 找到目标设备并建立初始信任的引导信息。
-
-对本文主线最重要的两项是：
+Matter 二维码和手动配对码提供初始配网信息（Onboarding Payload）。其中两项会直接影响后面的发现和会话建立。
 
 - Discriminator：帮助从附近多个待配网设备中缩小目标；
 - Setup Passcode：后面建立初始安全会话时使用的秘密。
 
-二维码不包含真实家庭的 Thread Dataset，也不会因为被摄像头扫到，就自动连接设备。
+二维码不含家庭 Thread 网络的 Dataset。手机扫码后，还要从附近的广播中找到目标设备，才能发起连接。
 
-可以把它理解为：
-
-> 二维码告诉接待员“应该找哪位新住户，以及第一次见面用什么暗号”，而不是直接把小区总钥匙印在包装上。
-
-### Matter 怎样发现设备？
-
-典型过程是：
+### 手机发现 Matter 设备的过程
 
 ```text
 用户扫描二维码
@@ -223,11 +148,11 @@ Matter 二维码或手动配对码携带的是 Onboarding Payload，也就是帮
   -> 建立 Bluetooth LE 连接
 ```
 
-Bluetooth LE Connected 只说明手机和设备之间有了一条近距离通信链路。
+此时 BLE 链路已经建立，后续的配网请求可以借这条链路传输。
 
-### Zigbee 怎样发现网络？
+### Zigbee 设备主动扫描网络
 
-经典 Network Steering 更像设备主动找小区：
+Network Steering 的扫描由待配网设备发起。
 
 ```text
 设备扫描候选信道
@@ -238,37 +163,15 @@ Bluetooth LE Connected 只说明手机和设备之间有了一条近距离通信
   -> 选择目标网络
 ```
 
-设备看到 Beacon，只证明它发现了网络。它还没有完成 Association，也没有获得可用的 Network Key。
+收到 Beacon 后，Zigbee 设备知道附近有哪些网络可选，还要完成关联并取得可用的 Network Key。Matter 这边则是手机先从二维码得到筛选条件和配网码，再从广播里找到配件。
 
-### 为什么两边选择不同？
+## BLE 连接之后的 PASE
 
-Matter 的用户通常是在 App 中明确添加某一台商品设备，二维码能帮助用户指认目标，并提供设备独有的初始秘密。Zigbee Network Steering 则更强调由设备扫描附近符合条件的 Zigbee 网络，再进入网络侧准入流程。
-
-这不是“扫码一定比扫描安全”，而是两种系统如何把现实世界中的用户操作与网络申请绑定起来的不同选择。
-
-> **如果 Matter 只有 BLE 广播、没有配对码会怎样？**
->
-> 手机可能知道附近有待配网设备，却缺少设备独有的初始秘密来建立后续安全会话，也更难确认用户指向的是哪一台同型号设备。
-
-> **到这里证明了什么？**
->
-> 扫码证明 App 获得了引导信息；BLE 连接证明双方可以传数据。两者都不能证明 Thread 或 Matter 入网成功。
-
-## 第 4 章：Bluetooth LE 已经连接，为什么还需要 PASE？
-
-### “电话接通”不等于“进入保密会议室”
-
-Bluetooth LE 解决的是近距离传输问题。它不自动证明对端就是二维码对应的设备，也不意味着 Thread 网络资料可以直接明文发送。
+BLE 提供了近距离传输通道。要通过这条通道传递家庭网络凭据，双方还得验证配网码并建立安全会话。
 
 手机和设备会利用 Setup Passcode 建立一条本次 commissioning 使用的临时安全会话。Matter 把这一步称为 **PASE**，全称 Passcode Authenticated Session Establishment。
 
-先记住一句话：
-
-> PASE 是配网阶段的临时安全通道，不是设备日常运行的长期身份证。
-
-### PASE 成功后能做什么？
-
-Commissioner 可以通过受保护的 Matter 会话执行后续 commissioning 操作，例如：
+在 PASE 保护下，Commissioner 可以继续执行下面这些配网操作。
 
 - 读取设备的 commissioning 能力；
 - 启动 Fail-safe；
@@ -277,13 +180,11 @@ Commissioner 可以通过受保护的 Matter 会话执行后续 commissioning �
 - 写入 Matter 运行凭据；
 - 配置 Thread 网络。
 
-Fail-safe 可以理解为“配网安全绳”：如果流程中途失败或超时，设备能够回退未最终确认的配置，避免长期停在只完成一半的状态。
+Fail-safe 给这轮配置设了期限。如果配网中途失败或超时，设备可以回滚尚未确认的变更。
 
-### Zigbee 中哪个步骤最像 PASE？
+### Zigbee 的初始信任
 
-没有一个完全相同的步骤。
-
-Zigbee Association 主要建立设备的网络成员关系和父子关系；初始 Link Key、Install Code 派生 Key 等则承担初始安全引导的一部分目的。它们与 PASE 有交集，但协议层次和生命周期不同。
+在 Zigbee 一侧，Association 用于建立网络成员关系和父子关系。初始 Link Key 或由 Install Code 派生的密钥负责安全引导。分析抓包时，要分别找关联和安全处理的记录。
 
 | 问题 | Matter PASE | Zigbee 经典加入 |
 |---|---|---|
@@ -292,30 +193,16 @@ Zigbee Association 主要建立设备的网络成员关系和父子关系；初�
 | 初始秘密来源 | Setup Passcode | 预配置 Link Key、Install Code 派生 Key等 |
 | 是否用于长期日常单播 | 否 | 初始 Key 是否继续使用取决于安全策略 |
 
-> **如果没有 PASE 会怎样？**
->
-> Thread Dataset、证书配置和其他 commissioning 数据将缺少 Matter 定义的初始安全会话保护，初始秘密也难以安全过渡到长期身份。
+## Matter 怎样验证设备的产品身份
 
-> **到这里证明了什么？**
->
-> PASE 成功只证明双方建立了临时安全会话。设备仍可能没有 Thread 网络资料、没有 NOC，也没有加入 Fabric。
-
-## 第 5 章：有了配网码，为什么还要验证设备是不是可信产品？
-
-### 知道暗号，不等于拥有可信身份证
-
-Setup Passcode 证明的是双方掌握同一个初始秘密。它不能单独回答：
+PASE 成功时，双方确认了对方也掌握配网码。至于设备本身，还要查下面几个问题。
 
 - 设备是否由它声称的厂商制造；
 - 设备是否持有对应的设备私钥；
 - 产品身份和合规声明是否能形成可信链条；
 - 当前响应是否来自一次旧通信的重放。
 
-Matter 因此还有 **Device Attestation**，也就是设备认证。
-
-### 用“身份证链”理解 Attestation
-
-不用先背缩写，先看角色：
+### Device Attestation 的验证过程
 
 1. 每台设备有自己的设备证书和私钥；
 2. 设备证书由上级产品认证机构签发；
@@ -324,20 +211,20 @@ Matter 因此还有 **Device Attestation**，也就是设备认证。
 5. 设备使用私钥对本次挑战相关数据签名；
 6. Commissioner 验证证书链、签名和产品声明。
 
-专业名称对应如下：
+这里用到的证书和声明可以按用途区分。
 
-| 白话角色 | Matter 名称 |
+| 用途 | Matter 名称 |
 |---|---|
-| 每台设备的身份证 | Device Attestation Certificate，DAC |
+| 设备证明证书 | Device Attestation Certificate，DAC |
 | 签发设备证书的上级 | Product Attestation Intermediate，PAI |
 | 信任链根 | Product Attestation Authority，PAA |
 | 产品合规声明 | Certification Declaration，CD |
 
-PAA 根证书通常来自 Commissioner 的信任库，不是简单要求设备“自己拿一张根证书证明自己”。
+Commissioner 通常从自己的信任库中取得 PAA 根证书，用它来检查设备提交的证书链。
 
-### Attestation 能证明到什么程度？
+### 验证结果的适用范围
 
-它帮助 Commissioner 验证设备持有的认证身份和产品声明。它不自动证明：
+这次检查覆盖了设备证明材料和产品声明。下面这些问题还要另行验证。
 
 - 固件永远没有漏洞；
 - 设备运行环境没有被破坏；
@@ -346,42 +233,15 @@ PAA 根证书通常来自 Commissioner 的信任库，不是简单要求设备�
 
 设备认证是准入证据之一，最终策略仍由 Commissioner 和生态决定。
 
-### Zigbee 有没有完全对应的步骤？
+### Zigbee 的准入策略
 
-在本文比较的经典 Zigbee 3.x 集中式安全加入中，没有与 Matter 设备证书链认证完全等价的通用步骤。
+在这里比较的 Zigbee 3.x 集中式网络中，Trust Center 按设备信息和安全策略决定是否接纳设备。Install Code 可以提供设备独有的初始秘密，这个流程并不包含上面那套 Matter 证书链检查。具体项目要以目标 Zigbee Core、BDB 版本及安全策略为准。
 
-Trust Center 可以根据设备信息和安全策略决定是否接纳；Install Code 可以让设备与 Trust Center 拥有设备唯一的初始秘密。但“证明双方知道唯一秘密”与“验证厂商、产品声明和设备证书链”仍然是不同问题。
+## Thread Dataset 和 Matter NOC
 
-较新的 Zigbee 版本继续扩展 commissioning 和安全能力，因此具体项目必须回到目标 Zigbee Core、BDB 与安全策略确认，不能把本文的经典路径当成所有版本的唯一实现。
+Thread Active Operational Dataset 里有信道、网络标识、Mesh-Local Prefix 和网络安全材料。门磁靠这些参数找到目标 Thread 网络。分享日志时，要把里面的敏感信息去掉。
 
-> **如果没有 Attestation 会怎样？**
->
-> Commissioner 仍可能依靠配网码建立初始加密，但更难用标准化证书链验证设备声称的产品身份和设备私钥。
-
-> **到这里证明了什么？**
->
-> Attestation 成功证明认证材料通过了 Commissioner 的验证流程；它不证明 Thread 已连接，也不证明最终 CommissioningComplete 已完成。
-
-## 第 6 章：为什么既要 Thread Dataset，又要 Matter NOC？
-
-这是整篇文章最重要的问题。
-
-### 两份材料回答两个不同问题
-
-**Thread Active Operational Dataset** 回答：
-
-> 设备怎样进入这张 Thread 网络？
-
-它描述目标 Thread 网络的关键参数和安全材料，例如信道、网络标识、Mesh-Local Prefix 和网络安全信息。它不是适合公开分享的普通配置文本。
-
-**Node Operational Certificate，NOC** 回答：
-
-> 设备以什么 Node 身份加入哪个 Matter Fabric？
-
-可以把二者理解为：
-
-- Thread Dataset：小区道路和门禁的入场资料；
-- NOC：写有住户身份和家庭归属的长期电子证件。
+节点运行证书（Node Operational Certificate，NOC）记录的是设备在某个 Fabric 中的身份。一个设备可以留在同一张 Thread 网络上，同时持有多个 Fabric 的 NOC。
 
 ### Matter 长期身份怎样产生？
 
@@ -396,13 +256,13 @@ Trust Center 可以根据设备信息和安全策略决定是否接纳；Install
   -> 建立 Node ID、Fabric 和初始管理关系
 ```
 
-设备的运行私钥应留在设备内部。CSR 是证书签名请求，不是把私钥交给 Commissioner。
+设备交给 Commissioner 的是证书签名请求（CSR），运行私钥留在设备内部。
 
 在典型流程中，AddNOC 还会帮助建立初始管理员主体和访问控制关系。日后 Matter 的读取、写入、命令和订阅仍要经过访问控制判断，而不是“知道设备 IP 地址就可以任意操作”。
 
 ### Zigbee 用哪些材料？
 
-Zigbee 没有一张与 NOC 完全等价的单一证件。几个常见概念分别承担不同作用：
+Zigbee 里的网络寻址、加密和身份识别分别用到了下面几项。
 
 | Zigbee 概念 | 主要作用 |
 |---|---|
@@ -412,9 +272,9 @@ Zigbee 没有一张与 NOC 完全等价的单一证件。几个常见概念分�
 | Trust Center Link Key | 设备与 Trust Center 之间的安全管理材料 |
 | Install Code 派生 Key | 设备唯一的初始安全引导材料 |
 
-Network Key 让设备参与受保护的 Zigbee 网络通信，但它不是某台设备独有的运行证书。短地址适合当前网络中的高效寻址，但也不等于长期产品身份。
+同一网络里的设备共享 Network Key。短地址用来在当前网络中寻址，重新入网后可能会变化。两者都不适合用来长期识别某一台设备。
 
-### 最容易记错的几个等式
+### 日志中容易混淆的凭据和标识
 
 ```text
 Thread Dataset ≠ Matter NOC
@@ -425,27 +285,13 @@ Matter Node ID ≠ Zigbee Short Address
 Setup Passcode ≠ Zigbee Install Code
 ```
 
-它们可以在“网络凭据”“长期身份”“初始秘密”等目的层面比较，但不能在实现、抓包或日志里互换。
+这两份材料也能解释一种常见的中间状态。设备已经处理了 AddNOC，却仍在寻找 Thread 父节点。NOC 记录了它在 Fabric 里的身份，接下来还得靠 Dataset 加入目标网络。反过来，只拿到 Dataset，设备也还缺少建立 Matter 运行会话所需的身份。
 
-> **如果只有 Dataset、没有 NOC 会怎样？**
->
-> 设备可以获得 Thread 网络连接，却缺少加入 Matter Fabric 的标准长期身份。
+## 设备如何接入无线网络
 
-> **如果只有 NOC、没有 Dataset 会怎样？**
->
-> 设备可能已经准备好 Matter 身份，却没有进入目标 Thread 网络的道路。
+### 通过 PASE 配置 Thread 网络
 
-> **到这里证明了什么？**
->
-> NOC 写入证明 Fabric 运行凭据已经配置到相应阶段。它不等于设备已经成功 Thread Attach，也不等于 CASE 和 CommissioningComplete 已完成。
-
-## 第 7 章：设备怎样真正加入 Thread？Zigbee 又怎样加入自己的网络？
-
-### Matter：通过 PASE 下发 Thread 入场资料
-
-在本文场景里，Commissioner 已经从家庭系统获得目标 Thread Dataset，再通过 PASE 保护的 commissioning 会话配置设备的 Thread 网络。
-
-高层过程是：
+Commissioner 从家庭系统获得目标 Dataset，经 PASE 会话把它交给设备。随后，设备开始在 Thread 网络里寻找父节点。
 
 ```text
 Commissioner 配置 Thread Dataset
@@ -476,15 +322,11 @@ Thread Border Router 的任务是把 Thread 与相邻 IP 网络连接起来。�
   -> 开始受保护的 NWK 通信
 ```
 
-Association 由 IEEE 802.15.4 MAC 层提供，用来建立网络成员关系。获得短地址说明设备已经有了初步网络位置，但它还必须正确接收、验证并安装安全材料。
+IEEE 802.15.4 的 MAC 关联（Association）成功后，设备拿到了短地址。接着要查的是它能否接收、验证并安装网络密钥。
 
-所以：
+抓包里出现 Transport Key，能确认发送端发出了报文。即使紧跟着 MAC ACK，也只能确认这一跳的接收情况。要知道新设备有没有解密并安装 Network Key，还得看接收端日志，以及 BDB 配网后续的执行结果。
 
-- Transport Key 已经从发送端发出，不等于接收端已经解密；
-- 收到 MAC ACK，不等于 Network Key 已安装；
-- 获得短地址，不等于 BDB commissioning 全部完成。
-
-### 两条路径真正对应在哪里？
+### 两边的网络接入步骤
 
 | 目标 | Matter over Thread | Zigbee |
 |---|---|---|
@@ -494,79 +336,36 @@ Association 由 IEEE 802.15.4 MAC 层提供，用来建立网络成员关系。�
 | 获得网络地址能力 | Thread IPv6 地址与网络数据 | 16 位短地址与 Zigbee NWK 状态 |
 | 网络层可通信 | Thread/IPv6 可用 | 受保护 Zigbee NWK 通信可用 |
 
-两边都要解决“找网络、选父节点、获得网络安全材料、开始正常通信”，但凭据怎样送到设备、长期身份放在哪一层，设计明显不同。
+Thread 设备进入 Child 状态后，要继续查 CASE、配网完成确认和应用订阅。Zigbee 设备拿到短地址后，则要查 Network Key 安装、TCLK 处理和应用发现。
 
-> **如果只看到 Thread 设备成为 Child 会怎样？**
->
-> 可以确认 Thread 网络层已经进展到 Attach 成功附近，但仍不能确认 Matter CASE、CommissioningComplete 和应用订阅。
+## 接入 Thread 后的运行发现
 
-> **如果只看到 Zigbee Association Success 会怎样？**
->
-> 可以确认父子关系和短地址分配已经进展，但仍不能确认 Network Key 安装、TCLK 流程和应用发现。
+前面手机通过 BLE 联系门磁。现在门磁加入了 Thread，控制器需要知道它在 IPv6 网络上的地址和端口。Matter 把这个过程称为运行发现（Operational Discovery），常用 DNS-SD 解析。
 
-## 第 8 章：Thread 已经连上，为什么 Matter 还要重新找设备？
-
-### 从临时接待通道切换到正式道路
-
-前面的 Matter 操作主要通过 Bluetooth LE 上的 PASE 会话完成。设备加入 Thread 后，后续日常通信应走 Thread 承载的 IPv6，而不是长期依赖手机与设备之间的 BLE 连接。
-
-Commissioner 需要在正式 IP 网络中找到设备。这称为 **Operational Discovery**。Matter 使用 DNS-SD 等机制解析设备当前可用的地址和端口。
-
-这里有一个很重要的设计：
-
-> Matter 身份是 Node 与 Fabric 身份，不是某个固定 IPv6 地址。
-
-Thread 节点可能拥有多类 IPv6 地址，某些地址还会随拓扑变化。Controller 应通过运行态发现解析设备，而不是把 commissioning 时看到的某个地址永久当成设备身份。
+同一节点可以有多个 IPv6 地址，部分地址会随拓扑变化。控制器靠 Fabric 和 Node ID 识别节点，需要通信时再解析当前地址。
 
 ### 为什么还要建立 CASE？
 
 找到设备地址以后，双方使用 Fabric 的运行证书建立长期单播安全会话。这称为 **CASE**，全称 Certificate Authenticated Session Establishment。
-
-可以这样区分：
 
 | 会话 | 使用阶段 | 主要信任基础 | 用完以后 |
 |---|---|---|---|
 | PASE | 初次 commissioning | Setup Passcode | 不作为日常长期身份 |
 | CASE | 日常运行和正式管理 | Fabric 运行证书 | 可按需重建和恢复 |
 
-PASE 像门口的一次性接待室，CASE 像正式住户凭证建立的长期安全通信。
-
 ### Zigbee 为什么没有同样的通道切换？
 
 经典 Zigbee 入网从扫描、Association 到后续 Cluster 通信，都留在 Zigbee 协议栈中。设备安装 Network Key 后，会继续通过 Zigbee NWK、APS 和 ZCL 交互。
 
-它不需要经历“BLE 临时通道 → Thread/IPv6 正式通道”的相同切换，因此也没有与 Operational Discovery + CASE 完全等价的一组步骤。
+这条路径上，网关仍需处理地址映射、Device Announcement、Link Key 和应用发现。相应的记录要在 Zigbee 协议栈里找。
 
-Zigbee 仍然要处理地址映射、Device Announcement、Link Key 和应用发现，只是问题被组织在另一套协议结构里。
+## 配网完成的确认
 
-> **如果没有 Operational Discovery 会怎样？**
->
-> Commissioner 可能知道设备的 Fabric 身份，却不知道它现在可以通过哪个 IP 地址和端口访问。
+### Matter 的 CommissioningComplete
 
-> **如果继续只用 PASE、不建立 CASE 会怎样？**
->
-> 日常通信将依赖初始配网秘密，难以利用 Fabric 证书、Node 身份和访问控制建立长期管理关系。
+Commissioner 通过新建立的 CASE 会话发送 **CommissioningComplete**。这条命令走通，说明双方已经能用新身份在运行网络上通信。设备成功处理后，解除 Fail-safe，结束本轮配置。
 
-> **到这里证明了什么？**
->
-> CASE 成功证明双方已通过正式网络和 Fabric 身份建立安全会话。最终 commissioning 仍要完成确认。
-
-## 第 9 章：为什么还需要 CommissioningComplete？
-
-### 配置写完，不等于验收结束
-
-Commissioner 已经完成设备认证、运行凭据配置和 Thread 网络连接，也已经通过正式网络建立 CASE。最后，它会发送 **CommissioningComplete**。
-
-这一步的意义可以理解为：
-
-- 确认新的运行身份和网络路径确实可用；
-- 正式结束本次 commissioning；
-- 解除前面用于失败回滚的 Fail-safe；
-- 不再把设备停留在“正在办理入住”的中间状态。
-
-它像装修、通电和证件登记都完成后的最终交房签字。
-
-### Zigbee 怎样宣布完成？
+### Zigbee 的安全准入与设备公告
 
 Zigbee 设备安装 Network Key 并开始受保护通信后，通常还会：
 
@@ -576,7 +375,7 @@ Zigbee 设备安装 Network Key 并开始受保护通信后，通常还会：
 
 具体的 TCLK 更新或交换路径取决于目标版本和安全策略。不能看到 Network Key 就一概宣称所有安全步骤完成。
 
-### 两边的成功阶梯
+### 对照两条时间线
 
 ```text
 Matter over Thread
@@ -605,19 +404,9 @@ Zigbee
   -> TCLK / BDB 相应流程完成
 ```
 
-> **如果没有最终完成确认会怎样？**
->
-> 设备可能保留只完成一部分的网络或身份配置，系统也难以区分“仍在办理”与“已经正式可用”。Matter 的 Fail-safe 正是为了约束这种中间状态。
+## App 怎样收到开关门状态
 
-> **到这里证明了什么？**
->
-> CommissioningComplete 成功证明本次 Matter commissioning 正式闭环。它仍不保证生态已经建立稳定订阅，也不保证 App 的设备模型完全正确。
-
-## 第 10 章：为什么 App 显示“添加成功”，设备仍可能不可用？
-
-### 入网成功与业务可用是两个阶段
-
-一台门磁真正好用，至少还要让平台知道：
+配网完成后，控制器还要知道门磁有哪些端点，哪个属性表示门的开合，以及怎样持续获取变化。可以从设备描述中逐项核对。
 
 - 它有哪些 Endpoint；
 - 它是什么 Device Type；
@@ -628,7 +417,7 @@ Zigbee
 
 Matter Controller 通常会读取设备结构和属性，并建立 Subscribe。订阅建立后，设备才能在约定条件下持续报告状态变化。
 
-如果 CommissioningComplete 已成功，但从未建立 Subscribe，门磁可能“在网、可信、可寻址”，App 却无法持续得到门状态。
+如果日志只有 CommissioningComplete，没有后续的 Subscribe，控制器即使能主动读取当前门状态，也可能收不到下一次开门的变化。
 
 ### Zigbee 网关也要做设备 Interview
 
@@ -642,9 +431,7 @@ Zigbee 网络接入完成后，网关通常还会：
 - 配置 Reporting；
 - 按需要建立 Binding。
 
-所以 Zigbee 设备获得短地址或发送 Device Announcement，也不等于网关已经完整识别它。
-
-### 把“成功”分成四级
+### 如何判断设备已经可用
 
 | 成功级别 | Matter over Thread 示例 | Zigbee 示例 | 还不能证明 |
 |---|---|---|---|
@@ -653,15 +440,9 @@ Zigbee 网络接入完成后，网关通常还会：
 | 长期信任成功 | NOC、CASE、CommissioningComplete | BDB 和目标安全流程完成 | 状态订阅、Reporting 一定正常 |
 | 业务可用 | Read/Subscribe/Report 正常 | Interview/Binding/Reporting 正常 | 所有异常和长期稳定性都已验证 |
 
-这四级比一个模糊的“配网成功”更适合分析真实问题。
+对门磁来说，最后还要实际开门、关门，观察 App 是否连续收到相应的状态变化。
 
-> **到这里证明了什么？**
->
-> 只有平台成功识别设备并稳定收发业务状态，才能说门磁对用户真正可用。
-
-## 第 11 章：断线以后，为什么有时自动回来，有时必须重新配网？
-
-设备离线不等于所有身份和密钥都已丢失。
+## 断线后如何恢复
 
 ### Matter over Thread
 
@@ -672,8 +453,6 @@ Zigbee 网络接入完成后，网关通常还会：
 - Controller 可以重新执行 Operational Discovery；
 - CASE 会话可以按需重新建立；
 - 原有 Fabric 身份不需要因为一次无线掉线重新签发。
-
-因此：
 
 ```text
 Thread Reattach ≠ Matter Recommissioning
@@ -695,29 +474,11 @@ Zigbee Rejoin ≠ 首次 Network Steering
 
 具体 Rejoin 安全条件仍取决于网络和 BDB 策略。
 
-## 第 12 章：Matter 这样设计，究竟比 Zigbee 好在哪里？
+## 两种架构各自增加了哪些工作
 
-不能用“步骤更多”直接推出“协议更安全”，也不能用“步骤更少”直接推出“体验更好”。更公平的比较是看两边选择解决什么问题，以及复杂度放在哪里。
+Matter 可以让 Thread、Wi-Fi 和 Ethernet 上的设备共用一套身份、权限和数据模型。边界路由器只转发 IP 数据，无需理解门磁或灯的应用逻辑。相应地，配网控制器要管理两种凭据，处理 BLE 到 IP 的切换，还要完成设备证明和证书配置。DNS-SD 或 IPv6 路径出现故障，都可能使这轮配网中断。
 
-### Matter over Thread 的主要设计收益
-
-- 把低功耗 IP 网络与 Matter 应用身份分开；
-- 把初始配网秘密与长期运行证书分开；
-- 定义设备认证和产品身份验证流程；
-- 使用 Fabric、Node 身份和访问控制管理权限；
-- 允许同一应用协议运行在 Thread、Wi-Fi 和 Ethernet 等 IP 承载上；
-- Thread Border Router 不需要翻译 Matter 应用数据；
-- 每个阶段都有相对清晰的成功边界。
-
-### Matter over Thread 付出的成本
-
-- 角色、凭据和状态更多；
-- 需要从 Bluetooth LE 临时通道切换到 Thread/IP；
-- 要处理 PASE、Attestation、证书、CASE 和访问控制；
-- Border Router、DNS-SD 或 IPv6 路径问题也会影响 commissioning；
-- 日志里会出现更多“部分成功”状态。
-
-### 经典 Zigbee 架构的主要特点
+### Zigbee 网关承担的工作
 
 - 网络、安全和应用模型在同一套协议体系中；
 - 典型网关架构下，首次加入链路比较集中；
@@ -725,9 +486,7 @@ Zigbee Rejoin ≠ 首次 Network Steering
 - 低功耗 Mesh、Cluster、Binding 和 Reporting 形成成熟体系；
 - 跨 IP 网络或跨 Matter 生态时，通常由网关或 Bridge 终止两边协议并做应用语义转换。
 
-### Zigbee 的复杂度并没有消失
-
-Zigbee 用户界面可能只显示“正在搜索设备”，但底层仍可能经历：
+App 只显示“正在搜索设备”时，网关和终端可能已经在处理下面这些操作。
 
 - 多信道扫描；
 - 父节点选择；
@@ -740,9 +499,7 @@ Zigbee 用户界面可能只显示“正在搜索设备”，但底层仍可能�
 - Descriptor 查询；
 - Binding 与 Reporting。
 
-很多复杂度被网关集中处理，不代表它不存在。
-
-## 第 13 章：如果把每个 Matter 步骤删掉，会失去什么？
+## 各个 Matter 配网步骤的作用
 
 | 被删掉的步骤 | 直接失去的能力 |
 |---|---|
@@ -755,14 +512,12 @@ Zigbee 用户界面可能只显示“正在搜索设备”，但底层仍可能�
 | Thread Dataset | 设备不知道怎样加入目标 Thread 网络 |
 | Operational Discovery | Controller 难以找到设备当前正式 IP 地址和端口 |
 | CASE | 缺少基于 Fabric 证书的长期单播安全会话 |
-| CommissioningComplete | 难以安全确认并结束本次配置，Fail-safe 无法正常闭环 |
+| CommissioningComplete | 无法按正常流程确认配置并解除 Fail-safe |
 | Subscribe | 平台可能无法持续获得门状态变化 |
 
-这张表也回答了开篇问题：Matter over Thread 的长流程并不是围绕一个“无线连接”问题反复加步骤，而是连续解决不同问题。
+## 按最后一条成功日志排查
 
-## 第 14 章：用两个故障练习检查是否真的看懂
-
-### 故障一：Matter 设备已经成为 Thread Child，但 App 最后超时
+### Thread 已进入 Child 状态，App 仍然超时
 
 已经证明：
 
@@ -778,9 +533,9 @@ Zigbee 用户界面可能只显示“正在搜索设备”，但底层仍可能�
 4. CommissioningComplete 是否成功；
 5. 后续 Read、Subscribe 和 Report 是否出现。
 
-不能因为 Thread Attached 就直接修改应用 Cluster，也不能把超时一概归因于射频。
+看完这些记录，再决定该查射频、IP 路径，还是应用侧的处理。
 
-### 故障二：Zigbee 门磁已经获得短地址，但网关没有显示设备
+### Zigbee 门磁拿到了短地址，网关却没有显示设备
 
 已经证明：
 
@@ -796,9 +551,9 @@ Zigbee 用户界面可能只显示“正在搜索设备”，但底层仍可能�
 5. Device Announcement 和 Descriptor 查询是否成功；
 6. Reporting 是否正确配置。
 
-不能把 MAC ACK、Association Response 或短地址当成完整业务成功。
+MAC ACK 和 Association Response 都出现在设备访谈之前。要解释网关为什么没有显示设备，还要查后面的描述符和平台匹配记录。
 
-## 一张最终时间线
+## 首次入网时序对照
 
 ```text
 Matter over Thread
@@ -838,17 +593,7 @@ Matter over Thread
   -> 门磁业务可用
 ```
 
-## 最后只记住三句话
-
-> Thread 解决设备怎样接入低功耗 IPv6 网络。
-
-> Matter 解决设备是谁、属于哪个信任域、谁能控制它，以及怎样表达设备能力。
-
-> Zigbee 使用另一套更集中的网络、安全和应用体系完成相似的产品目标。
-
-Matter over Thread 不是简单地把 Zigbee 的一次入网拆成更多消息。它把网络接入、初始秘密、产品身份、长期 Fabric 身份、正式安全会话和应用权限分别建模。
-
-它的优势来自这种拆分，它的复杂度也来自这种拆分。
+配网时看到第二次服务发现，可以先看它查的是什么。最初手机找的是附近允许配网的设备，后来控制器要找的是刚加入 Fabric 的节点当前使用的 IP 地址和端口。门磁有没有把下一次状态变化送到 App，还得接着看订阅和报告。
 
 ## 术语速查
 
@@ -880,11 +625,11 @@ Matter over Thread 不是简单地把 Zigbee 的一次入网拆成更多消息�
 
 站内延伸：
 
-- [Matter 基础概念：Node、Fabric、Endpoint 与安全会话](/posts/matter-foundations/)
-- [Thread 基础概念：IPv6 Mesh、设备角色与 Border Router](/posts/thread-foundations/)
-- [Matter 与 Zigbee 关系映射：相似名词不等于相同协议](/posts/matter-zigbee-concept-mapping/)
-- [Zigbee 入网流程：从 Network Steering 到可用设备](/posts/zigbee-network-joining-flow/)
-- [Zigbee 各类 Key 的作用范围](/posts/zigbee-security-key-scope/)
+- [Matter 的节点、端点与 Fabric](/posts/matter-foundations/)
+- [Thread 网络中的设备角色、IPv6 地址与边界路由器](/posts/thread-foundations/)
+- [Matter 与 Zigbee 的数据模型和桥接映射](/posts/matter-zigbee-concept-mapping/)
+- [Zigbee 设备入网与端点发现](/posts/zigbee-network-joining-flow/)
+- [Zigbee 网络密钥和链路密钥的作用范围](/posts/zigbee-security-key-scope/)
 
 公开技术资料：
 
@@ -896,4 +641,4 @@ Matter over Thread 不是简单地把 Zigbee 的一次入网拆成更多消息�
 - [Thread Group：Border Router 的职责](https://threadgroup.org/Newsroom/Blog/what-is-a-thread-border-router-and-how-is-it-different-from-a-hub-or-a-bridge)
 - [CSA Zigbee Specification](https://csa-iot.org/wp-content/uploads/2023/04/05-3474-23-csg-zigbee-specification-compressed.pdf)
 
-本文描述的是便于理解的高层主线，不替代目标版本的 Matter Core、Thread、Zigbee Core、BDB 与生态实现要求。认证、量产和故障定责还应结合目标版本规范、设备日志、Controller 或网关日志与抓包证据。
+这里对照的是两种常见的首次入网流程。认证和量产项目要按目标版本的 Matter Core、Thread、Zigbee Core、BDB 和生态要求核对具体行为。分析现场故障还需要设备与控制器日志，以及对应时段的抓包。

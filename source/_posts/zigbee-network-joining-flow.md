@@ -1,5 +1,6 @@
 ---
-title: Zigbee 入网流程：从 Network Steering 到可用设备
+title: Zigbee 设备入网与端点发现
+description: 拿到短地址后，设备还要取得网络密钥。网关通过端点和 Cluster 识别设备能力，随后才能配置上报。
 date: 2026-07-28 21:20:00
 categories:
   - 无线协议
@@ -10,11 +11,11 @@ tags:
   - 问题排查
 ---
 
-“设备已经入网”经常被过早下结论。扫描到网络、拿到短地址、收到 Network Key、完成 Trust Center Link Key 交换和网关识别出应用能力，是不同阶段。
+Zigbee 设备刚拿到短地址时，网关的设备列表里可能还找不到它。关联成功之后，设备还得取得网络密钥，按安全策略完成后续处理。网关也要读取端点和 Cluster，才能知道该显示哪些功能。
 
 <!-- more -->
 
-## 先区分三条路径
+## Network Steering、Rejoin 和 Touchlink
 
 - 首次加入：Factory New 设备通过 Network Steering 寻找允许加入的网络；
 - Rejoin：设备保留网络信息后重新连接，流程和安全条件不同；
@@ -22,21 +23,21 @@ tags:
 
 本文讨论经典的首次 Network Steering。实际实现应以目标 BDB、Zigbee Core 和安全策略版本为准。
 
-## 阶段一：打开网络与扫描
+## Permit Join 和扫描
 
 网络侧进入 Permit Join 状态。待入网设备在配置的主信道集扫描 Beacon，必要时再扫描次信道集，并根据网络容量、信号和安全信息选择候选网络。
 
-这一阶段的成功锚点是：
+在扫描结果里核对下面几项。
 
 - 找到目标 PAN；
 - 目标网络允许加入；
 - 设备选择了预期信道与 Extended PAN ID。
 
-只看到 Beacon 不能证明设备已经发起关联。
+收到 Beacon 时，设备可能还在挑选网络。是否发起了关联，要看下一条请求。
 
-## 阶段二：关联并获得网络地址
+## 关联与短地址分配
 
-设备向父节点候选发起关联，父节点返回状态和 16 位网络地址。此后设备具备拓扑位置，但还不代表已经拿到可用的安全材料。
+设备向候选父节点发送关联请求。关联成功时，父节点会返回成功状态和分配给它的 16 位网络地址。
 
 ```text
 Scan
@@ -46,9 +47,9 @@ Scan
   -> Short address assigned
 ```
 
-MAC 层关联成功只证明链路和父子关系初步建立。
+此时可以确定初步的父子关系，密钥是否安装成功还得看后续处理。
 
-## 阶段三：安全准入与 Network Key
+## Trust Center 如何接纳新设备
 
 集中式安全网络中，Trust Center 决定设备是否被接纳，并通过受保护的密钥传输把 Network Key 交给新设备。设备必须：
 
@@ -57,9 +58,9 @@ MAC 层关联成功只证明链路和父子关系初步建立。
 3. 安装正确的 Network Key 及其序列号；
 4. 启动受保护的 NWK 通信。
 
-所以“Transport Key 已发出”不等于“设备已安装 Network Key”。决定性证据在接收端的 APS 安全处理和密钥安装结果。
+如果协调器日志停在“已发送 Transport Key”，就去查接收端的 APS 安全处理和密钥安装结果。发送和安装落在两台设备上。
 
-## 阶段四：设备公告与 Trust Center Link Key
+## 设备公告与 Trust Center Link Key
 
 设备通常会发送 Device Announcement，让网络获知其地址映射。根据 BDB 版本和 Trust Center 策略，后续还可能执行 Trust Center Link Key 的更新或交换。
 
@@ -71,11 +72,11 @@ Network Key installed
   -> commissioning complete
 ```
 
-如果日志显示网络层通信已经成功，但 BDB 最终报告 Trust Center Link Key 交换失败，就不应把问题归回“没有收到 Network Key”。
+若设备已经能正常收发受网络密钥保护的报文，BDB 却报告 TCLK 交换失败，优先查这次链路密钥交换的请求、响应和超时。
 
-## 阶段五：应用发现
+## 网关怎样识别设备功能
 
-网络接入完成后，控制端通常还会：
+完成网络接入后，网关通常还要做一次设备访谈。
 
 - 查询 Node Descriptor；
 - 查询 Active Endpoints；
@@ -84,9 +85,9 @@ Network Key installed
 - 配置 Reporting；
 - 建立 Binding 或执行专用 Cluster 初始化。
 
-设备在网络里可达，不等于已经被生态完整识别。应用发现失败应与基础入网失败分开记录。
+网关已经能访问节点，却没识别出相应的设备类型时，优先查描述符和平台匹配记录。把失败记在访谈阶段，下次复现就知道该从哪条请求开始抓。
 
-## 推荐排障时间线
+## 排障时间线
 
 | 阶段 | 最小成功证据 | 常见误判 |
 |---|---|---|
@@ -99,7 +100,7 @@ Network Key installed
 
 ## 抓包与日志怎么对齐
 
-记录统一时间基准，并同时保留：
+把抓包机与设备日志的时钟对齐，保留下列记录。
 
 - 设备串口日志；
 - Coordinator / Trust Center 日志；

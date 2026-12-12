@@ -1,5 +1,6 @@
 ---
-title: 一次 Apple Home 配网为什么会出现两个 Matter Fabric？从完整日志还原真相
+title: Apple Home 配网日志中的两个 Matter Fabric
+description: 这次配网中，配件先后写入了 Apple Inc. 和 Apple Keychain 的凭据。两次 AddNOC 的日志和重启后的记录能相互印证。
 date: 2026-08-04 15:10:00
 categories:
   - 无线协议
@@ -11,19 +12,15 @@ tags:
   - Commissioning
 ---
 
-把一台 Matter over Thread 设备添加到 Apple Home 后，设备重启时打印出了两个 Fabric。与此同时，产品的“配网成功”灯效也连续出现了两次。
+我只在 Apple Home 里添加了一次设备，配件却连续亮了两次“配网成功”指示灯。重启后，串口里还出现了两个 Fabric 条目。
 
-这是否意味着一台 HomePod 固定占用两个 Fabric？还是日志重复打印、配网重试，或者设备误入了另一个生态？
+两次提示分别对应一次 `CommissioningComplete`。从首次连接一直查到重启恢复，日志里能找到两套独立提交的身份，厂商标识分别对应 `Apple Inc.` 和 `Apple Keychain`。
 
 <!-- more -->
 
-一份覆盖首次配网、两次凭据写入和重启恢复的完整设备日志给出了更精确的答案：
+这份日志能还原两套凭据的写入顺序。至于每个控制器节点对应哪台 HomePod，单凭配件端的记录还认不出来。文中只保留判断所需的事件和厂商标识。
 
-> 在这次实测中，Apple 配网流程确实创建了两个独立的 Matter Fabric：一个属于 `Apple Inc.`，另一个属于 `Apple Keychain`。但这不能简化成“每台 HomePod 固定占两个 Fabric”，也不能直接推广成 Apple 对所有系统版本的永久承诺。
-
-本文不公开原始设备地址、Node ID、Fabric ID、Thread Dataset 或任何网络密钥，只保留理解协议流程所需的日志锚点。
-
-## 先把容易混淆的三个概念拆开
+## Fabric、Thread 网络和家庭中枢
 
 ### Fabric 是 Matter 管理域
 
@@ -35,25 +32,21 @@ Matter Fabric 是一组共享信任根和运行身份体系的 Matter 节点。�
 
 Thread Operational Dataset 决定设备加入哪张 Thread Mesh，包括网络名称、信道、PAN 信息和安全材料。它解决的是低功耗 IPv6 网络接入，不定义设备属于哪个 Matter 管理域。
 
-因此：
-
 ```text
 一张 Thread 网络
     可以承载
 多个 Matter Fabric 的加密会话
 ```
 
-第二个 Fabric 不等于第二张 Thread 网络。
+两个 Fabric 可以共用同一张 Thread 网络。
 
 ### HomePod 可以同时承担多个角色
 
-HomePod 或 Apple TV 可能同时承担家庭中枢、Matter Controller 和 Thread Border Router 等角色。这些角色装在同一台硬件里，并不意味着它们是同一个协议概念。
+HomePod 或 Apple TV 可以兼任家庭中枢、Matter 控制器和 Thread 边界路由器。边界路由器负责在 Thread 和家庭其他 IP 网络之间转发数据。设备加了几个 Fabric，得查它保存的 Matter 身份，数家里的 HomePod 并不能得出答案。
 
-Thread Border Router 负责在 Thread 与家庭其他 IP 网络之间路由数据；Fabric 则描述 Matter 身份和信任关系。不能按 HomePod 数量计算 Fabric 数量。
+## 两次配网提交的时间线
 
-## 完整日志展示了怎样的时间线？
-
-将唯一标识全部脱敏后，整个流程可以压缩成六个阶段。
+删去设备唯一标识后，日志中还剩下六个关键阶段。
 
 | 阶段 | 设备侧关键证据 | 能证明什么 |
 |---|---|---|
@@ -64,9 +57,7 @@ Thread Border Router 负责在 Thread 与家庭其他 IP 网络之间路由数�
 | 5 | Fabric 2 建立自己的 CASE，收到第二次 `CommissioningComplete` 并提交存储 | 第二个 Fabric 完整配网成功 |
 | 6 | 设备重启后分别恢复 Fabric 1 和 Fabric 2 | 两者都是真实持久化数据，不是 pending 状态或重复打印 |
 
-接下来逐段看最关键的区别。
-
-## 第一个 Fabric：典型的首次 BLE/PASE 配网
+## 首个 Fabric 通过 BLE 和 PASE 配置
 
 恢复出厂的设备先通过 Bluetooth LE 与 Commissioner 建立连接，然后完成 PASE。随后日志出现第一组运行凭据写入：
 
@@ -77,7 +68,7 @@ Added new fabric at index: 0x1
 successfully created fabric index 0x1 via AddNOC
 ```
 
-创建 Fabric 还不是最终成功。设备继续加入 Thread，发布运行服务，并使用新 NOC 建立 CASE。直到下面这组日志闭环，Fabric 1 才真正提交：
+写入凭据后，设备加入 Thread，发布运行服务，用新 NOC 建立 CASE。直到出现下面这组日志，Fabric 1 的变更才完成提交。
 
 ```text
 CASE Session established ... fabricIndex 1
@@ -88,11 +79,11 @@ Fail-safe cleanly disarmed
 
 提交日志记录的 Vendor ID 是 `0x1349`。Matter 开源 SDK 的厂商映射表将它标记为 `Apple Inc.`。
 
-## 第二个 Fabric：不是第二次 BLE 配网
+## 第二个 Fabric 由已有管理员添加
 
 第一次 `CommissioningComplete` 之后，日志没有再次出现 BLE 建连、PBKDF、PASE，也没有再次下发 Thread Dataset。
 
-相反，Fabric 1 中已经通过 CASE 认证的管理员继续发起了第二组操作：
+接下来这组操作来自 Fabric 1 中已经通过 CASE 认证的管理员。
 
 ```text
 Msg RX from 1:<redacted-controller-node> ... InvokeCommandRequest
@@ -103,7 +94,7 @@ OpCreds: Received an AddNOC command
 Added new fabric at index: 0x2
 ```
 
-消息来源中的 `1:` 表示请求来自 Fabric Index 1。也就是说，第二个 Fabric 不是陌生生态偶然扫到设备后重新配网，而是第一个 Apple Fabric 的管理员通过现有 CASE 安全会话主动创建。
+消息来源中的 `1:` 指向 Fabric Index 1。结合前面建立的 CASE 会话，可以判断第二组操作是由首个 Apple Fabric 的管理员发起的。
 
 随后，新 Fabric 的 Controller 使用自己的 NOC 建立 CASE，并完成第二轮提交：
 
@@ -115,9 +106,9 @@ Fabric index 0x2 was committed to storage
 Fail-safe cleanly disarmed
 ```
 
-第二次提交记录的 Vendor ID 是 `0x1384`。Matter SDK 厂商表对它的名称不是 Home Assistant，也不是第二台 HomePod，而是 `Apple Keychain`。
+第二次提交时的 Vendor ID 是 `0x1384`，在 Matter SDK 的厂商表里对应 `Apple Keychain`。
 
-## 重启恢复排除了“重复日志”的可能
+## 重启后还剩几个条目
 
 如果只在配网过程中看到两个 `Added new fabric`，还要考虑 Fail-safe 回滚、pending Fabric 或失败重试。
 
@@ -128,13 +119,7 @@ Fabric index 0x1 was retrieved from storage ... VendorId 0x1349
 Fabric index 0x2 was retrieved from storage ... VendorId 0x1384
 ```
 
-因此可以排除三种误判：
-
-- 不是同一 Fabric 的重复打印；
-- 不是只创建但没有提交的 pending Fabric；
-- 不是 FabricIndex 显示异常。
-
-设备上确实保存了两套不同的 Matter Fabric 身份。
+两条恢复记录的 Fabric Index 和 Vendor ID 分别对应前面的两次提交。这样就能排除同一条日志打了两遍，也能排除第二条只留在 pending 状态、随后被回滚的情况。
 
 ## 为什么会出现两次“配网成功”灯效？
 
@@ -150,55 +135,35 @@ Apple Keychain Fabric 完成
     -> 再次成功灯效
 ```
 
-这不是设备加入了两次 Thread 网络，而是产品状态机把两个独立 Fabric 的完成事件都当成了用户可见的“整机配网成功”。
+两个 Fabric 各完成了一次配网，固件也就触发了两次灯效。从用户的角度看，刚才只点过一次“添加”。设计提示灯时，需要决定提示的是每个 Fabric 的提交，还是用户发起的这一轮操作。
 
-对于产品设计，这里有一个值得单独讨论的问题：第二个 Fabric 的建立属于同一次用户操作，LED 是否应该逐 Fabric 提示，还是只在整个生态流程结束后提示一次？协议事件和用户语义并不天然相同。
+## 哪些结论只适用于这次实测
 
-## 为什么不能写成“HomePod 固定占两个 Fabric”？
+Apple 的支持文档提到，Matter 配对信息会通过 iCloud Keychain 同步，Keychain 和 Connected Services 也分开管理。文档没有规定每次添加都要占用两个 Fabric。
 
-设备日志能证明两个 Apple Fabric 的存在和创建顺序，但不能仅凭设备侧 UART 确认每个 Controller Node 对应哪一台物理 Apple 设备。它更不能证明 Fabric 数量与 HomePod 数量之间存在一一对应关系。
+这次能确认两个条目，是因为两组 Vendor ID 分别对应完整的 NOC 写入、CASE、提交和重启恢复记录。换一个系统版本或再加一台 HomePod，条目数会怎样变化，还需要对应的日志。
 
-更准确的说法是：
+## 固件如何处理多个 Fabric
 
-> 在本次 Apple Home 配网实测中，Apple 的配网体系为设备创建了 Apple Inc. 和 Apple Keychain 两个 Fabric。
+### 成功提示
 
-下面几种说法则超出了证据：
+如果每收到一次 `CommissioningComplete` 就驱动一次灯效，同一次添加可能重复提示。统计配网次数时也有同样的问题。
 
-- “每台 HomePod 都固定占两个 Fabric”；
-- “再增加一台 HomePod 就会再增加两个 Fabric”；
-- “所有 iOS、HomePod 软件版本永远采用相同流程”；
-- “Thread Border Router 数量就是 Fabric 数量”。
-
-Apple 的公开支持文档明确说明，Matter 配对信息会通过 iCloud Keychain 同步，并将 Keychain 与 Connected Services 分开管理。不过，公开文档没有直接写明“添加到 Apple Home 必然创建两个 Fabric”。
-
-目前我们掌握的是两层证据：
-
-1. Matter 开源 SDK 的厂商映射表明确存在 `Apple Inc.` 和 `Apple Keychain` 两个 Vendor ID；
-2. 完整设备日志证明当前 Apple 软件组合实际使用了这两个 ID，并分别完成了 NOC、CASE、CommissioningComplete、存储提交和重启恢复。
-
-这是很强的实现证据，但仍不应包装成 Apple 面向未来版本作出的公开协议承诺。
-
-## 对 Matter 设备开发有什么影响？
-
-### 1. 不要假设一次用户添加只产生一个 Fabric
-
-产品状态机、统计和 UI 提示应把“单个 Fabric 完成”与“用户认为的整次添加完成”分开。仅靠 `CommissioningComplete` 次数驱动整机灯效，可能在不同生态下产生不同体验。
-
-### 2. Fabric 容量要按真实条目计算
+### Fabric 容量
 
 不要按手机、HomePod 或 Border Router 数量估算。应读取 Operational Credentials Cluster 的 Fabric/NOC 列表、`CommissionedFabrics` 和设备支持上限，并验证重启后的 FabricTable。
 
-### 3. Thread 网络名不能识别 Matter 生态
+### 判断生态归属
 
 即使 Thread 网络名称带有某个平台特征，也只说明设备使用了那份 Thread Dataset。判断 Matter Fabric 归属，应看 NOC、Fabric Vendor ID、CASE peer 和访问控制信息。
 
-### 4. 删除、订阅和 OTA 都可能具有 Fabric 维度
+### 删除、订阅和 OTA
 
 两个 Apple 相关 Fabric 是两套身份域。某个 Fabric 的 CASE 或 Subscription 失效，不等于另一个 Fabric 被删除；OTA Provider、订阅和控制会话也必须结合 FabricIndex 分析。
 
-## 一套可复用的双 Fabric 验证清单
+## 复查 Fabric 记录
 
-以后再遇到“一次配网为什么出现两个 Fabric”，可以依次检查：
+排查时可以按下面的顺序把每条记录对应到具体的 Fabric。
 
 1. 配网开始前 `CommissionedFabrics` 是否为零；
 2. 出现了几次 `AddNOC`；
@@ -211,17 +176,7 @@ Apple 的公开支持文档明确说明，Matter 配对信息会通过 iCloud Ke
 9. Vendor ID 在 Matter 厂商表中对应谁；
 10. 整个过程中是否真的更换或重复下发 Thread Dataset。
 
-只有把这些证据串起来，才能区分真正的双 Fabric、配网重试、Fail-safe 回滚和日志误读。
-
-## 最终结论
-
-这份完整日志证明：一次 Apple Home 用户配网操作可以在设备上留下两个持久化 Matter Fabric，即 `Apple Inc.` 与 `Apple Keychain`。
-
-第二个 Fabric 由第一个 Apple Fabric 的管理员通过已有 CASE 会话创建；没有第二次 BLE/PASE，也没有加入第二张 Thread 网络。重启后两个 Fabric 分别恢复，排除了 pending 数据和重复打印。
-
-因此，最准确的总结不是“HomePod 固定占两个 Fabric”，而是：
-
-> 当前实测到的 Apple Home 配网实现会同时使用 Apple Home 控制域与 Apple Keychain 控制域；物理家庭中枢、Thread Border Router 和 Matter Fabric 必须分层理解。
+这次日志里，第二条记录能一路追溯到第一个 Fabric 的 CASE 会话。设备没有再走一遍 BLE/PASE，也没有重新加入另一张 Thread 网络。
 
 ## 参考资料
 
@@ -229,4 +184,4 @@ Apple 的公开支持文档明确说明，Matter 配对信息会通过 iCloud Ke
 - [Apple Developer：Matter support in iOS](https://developer.apple.com/apple-home/matter/)
 - [CSA：Matter Specifications 下载页](https://csa-iot.org/developer-resource/specifications-download-request/)
 - [Matter connectedhomeip：Manufacturer Code 映射](https://github.com/project-chip/connectedhomeip/blob/master/src/app/zap-templates/zcl/data-model/manufacturers.xml)
-- [Matter over Thread 入网为什么这么复杂？与 Zigbee 一步一步对照看懂](/posts/matter-over-thread-zigbee-commissioning-comparison/)
+- [Matter over Thread 与 Zigbee 的入网流程对照](/posts/matter-over-thread-zigbee-commissioning-comparison/)
