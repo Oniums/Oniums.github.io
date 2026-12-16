@@ -1,0 +1,722 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>两个 Zigbee 抓包器，为什么只有一个看到了 ACK？ | Oniums</title><meta name="author" content="Oniums"><meta name="copyright" content="Oniums"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f3f6f8"><meta name="description" content="两份抓包里，序号 41 出现了六次。用两组公共帧对齐时间，排除同号的另一台设备，再找第二次发送对应的 MAC ACK。附双份练习包。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="两个 Zigbee 抓包器，为什么只有一个看到了 ACK？">
+<meta property="og:url" content="https://oniums.github.io/posts/zigbee-two-sniffers-mac-ack/">
+<meta property="og:site_name" content="Oniums">
+<meta property="og:description" content="两份抓包里，序号 41 出现了六次。用两组公共帧对齐时间，排除同号的另一台设备，再找第二次发送对应的 MAC ACK。附双份练习包。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://oniums.github.io/img/github-avatar.jpg">
+<meta property="article:published_time" content="2026-12-16T07:42:00.000Z">
+<meta property="article:modified_time" content="2026-12-16T07:55:43.985Z">
+<meta property="article:author" content="Oniums">
+<meta property="article:tag" content="Wireshark">
+<meta property="article:tag" content="Zigbee">
+<meta property="article:tag" content="抓包">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://oniums.github.io/img/github-avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "两个 Zigbee 抓包器，为什么只有一个看到了 ACK？",
+  "url": "https://oniums.github.io/posts/zigbee-two-sniffers-mac-ack/",
+  "image": "https://oniums.github.io/img/github-avatar.jpg",
+  "datePublished": "2026-12-16T07:42:00.000Z",
+  "dateModified": "2026-12-16T07:55:43.985Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Oniums",
+      "url": "https://github.com/Oniums"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/avatar.png"><link rel="canonical" href="https://oniums.github.io/posts/zigbee-two-sniffers-mac-ack/"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.6.1"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0b1220')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#f3f6f8')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/local-search.xml","preload":false,"top_n_per_article":2,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":true,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'medium_zoom',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: true,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '两个 Zigbee 抓包器，为什么只有一个看到了 ACK？',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css?v=20260920-2"><link rel="stylesheet" href="/css/local-weather.css?v=20260920-2"><meta name="generator" content="Hexo 8.1.2"><link rel="alternate" href="/atom.xml" title="Oniums" type="application/atom+xml">
+</head><body><div class="bg-animation" id="web_bg" style="background-color: #f3f6f8;"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/github-avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">51</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">111</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">10</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/tools/"><i class="fa-fw fas fa-toolbox"></i><span> 工具箱</span></a></div><div class="menus_item"><a class="site-page" href="/playground/commissioning/"><i class="fa-fw fas fa-circle-play"></i><span> 配网演示</span></a></div><div class="menus_item"><a class="site-page" href="/playground/radar/"><i class="fa-fw fas fa-satellite-dish"></i><span> 雷达课堂</span></a></div><div class="menus_item"><span class="site-page group"><span> 实验室</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/lab/"><i class="fa-fw fas fa-flask"></i><span> 总览</span></a></li><li><a class="site-page child" href="/playground/iss/"><i class="fa-fw fas fa-satellite"></i><span> 空间站追踪</span></a></li><li><a class="site-page child" href="/tools/weather/"><i class="fa-fw fas fa-cloud-sun"></i><span> 天气站</span></a></li><li><a class="site-page child" href="/tools/avatar/"><i class="fa-fw fas fa-robot"></i><span> 机器人头像</span></a></li><li><a class="site-page child" href="/playground/presence/"><i class="fa-fw fas fa-street-view"></i><span> 人存实验室</span></a></li><li><a class="site-page child" href="/knowledge/"><i class="fa-fw fas fa-diagram-project"></i><span> 知识库</span></a></li><li><a class="site-page child" href="/experiments/"><i class="fa-fw fas fa-vial"></i><span> 实验记录</span></a></li><li><a class="site-page child" href="/source-reading/"><i class="fa-fw fas fa-code"></i><span> 源码阅读</span></a></li><li><a class="site-page child" href="/debug/"><i class="fa-fw fas fa-bug"></i><span> 调试日志</span></a></li><li><a class="site-page child" href="/failures/"><i class="fa-fw fas fa-triangle-exclamation"></i><span> 失败博物馆</span></a></li><li><a class="site-page child" href="/journey/"><i class="fa-fw fas fa-route"></i><span> 成长路线</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-box-archive"></i><span> 归档</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><span> 项目</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/open-source/"><i class="fa-fw fab fa-github"></i><span> 开源项目</span></a></li><li><a class="site-page child" href="/projects/"><i class="fa-fw fas fa-microchip"></i><span> 项目与实践</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/experience/"><i class="fa-fw fas fa-route"></i><span> 经历</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img fixed" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Oniums</span></a><a class="nav-page-title" href="/"><span class="site-name">两个 Zigbee 抓包器，为什么只有一个看到了 ACK？</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><button id="local-weather-toggle" type="button" title="授权定位后显示当地天气；坐标取两位小数后发送给 Open-Meteo" aria-controls="local-weather" aria-expanded="false">本地天气</button><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/tools/"><i class="fa-fw fas fa-toolbox"></i><span> 工具箱</span></a></div><div class="menus_item"><a class="site-page" href="/playground/commissioning/"><i class="fa-fw fas fa-circle-play"></i><span> 配网演示</span></a></div><div class="menus_item"><a class="site-page" href="/playground/radar/"><i class="fa-fw fas fa-satellite-dish"></i><span> 雷达课堂</span></a></div><div class="menus_item"><span class="site-page group"><span> 实验室</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/lab/"><i class="fa-fw fas fa-flask"></i><span> 总览</span></a></li><li><a class="site-page child" href="/playground/iss/"><i class="fa-fw fas fa-satellite"></i><span> 空间站追踪</span></a></li><li><a class="site-page child" href="/tools/weather/"><i class="fa-fw fas fa-cloud-sun"></i><span> 天气站</span></a></li><li><a class="site-page child" href="/tools/avatar/"><i class="fa-fw fas fa-robot"></i><span> 机器人头像</span></a></li><li><a class="site-page child" href="/playground/presence/"><i class="fa-fw fas fa-street-view"></i><span> 人存实验室</span></a></li><li><a class="site-page child" href="/knowledge/"><i class="fa-fw fas fa-diagram-project"></i><span> 知识库</span></a></li><li><a class="site-page child" href="/experiments/"><i class="fa-fw fas fa-vial"></i><span> 实验记录</span></a></li><li><a class="site-page child" href="/source-reading/"><i class="fa-fw fas fa-code"></i><span> 源码阅读</span></a></li><li><a class="site-page child" href="/debug/"><i class="fa-fw fas fa-bug"></i><span> 调试日志</span></a></li><li><a class="site-page child" href="/failures/"><i class="fa-fw fas fa-triangle-exclamation"></i><span> 失败博物馆</span></a></li><li><a class="site-page child" href="/journey/"><i class="fa-fw fas fa-route"></i><span> 成长路线</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-box-archive"></i><span> 归档</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><span> 项目</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/open-source/"><i class="fa-fw fab fa-github"></i><span> 开源项目</span></a></li><li><a class="site-page child" href="/projects/"><i class="fa-fw fas fa-microchip"></i><span> 项目与实践</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/experience/"><i class="fa-fw fas fa-route"></i><span> 经历</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">两个 Zigbee 抓包器，为什么只有一个看到了 ACK？</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="fa-fw post-meta-icon far fa-calendar-alt"></i><span class="post-meta-label">发表于</span><time datetime="2026-12-16T07:42:00.000Z" title="发表于 2026-12-16 15:42:00">2026-12-16</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E9%97%AE%E9%A2%98%E6%8E%92%E6%9F%A5/">问题排查</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><section class="article-film" aria-label="文章动画"><details><summary>观看文章动画 · 同一个序号，哪一帧才是它的 ACK</summary><video controls playsinline preload="none" width="960" height="540" poster="/playground/article-films/zigbee-two-sniffers-mac-ack.jpg" aria-label="同一个序号，哪一帧才是它的 ACK"><source src="/playground/article-films/zigbee-two-sniffers-mac-ack.mp4" type="video/mp4"></video><details><summary>图解文字版</summary><ol><li><strong>A 第 1 帧 → 找相同帧 → B 第 1 帧</strong>　用前后两组公共帧核对，B 的时钟快 137 毫秒。</li><li><strong>B 第 3 帧 → 序号 41 → B 第 4 帧</strong>　这组数据来自另一台设备，源地址是 0x3333。</li><li><strong>A 第 3 帧 → 间隔 6 ms → A 第 4 帧</strong>　两份上报内容相同，A 没有记录到对应的确认。</li><li><strong>A 第 4 帧 → 对齐时间 → B 第 5 帧</strong>　两边的相对时间都是 1.006 秒，内容也一致。</li><li><strong>B 第 5 帧 → 序号 41 → B 第 6 帧</strong>　在 B 找到第二次发送的确认，应用收包还要另查。</li></ol></details></details><nav aria-label="阅读方式"><a href="#article-container">读原文</a></nav></section><article class="container post-content" id="article-container"><div id="post-outdate-notice" data="{&quot;limitDay&quot;:540,&quot;messagePrev&quot;:&quot;本文发布距今已超过&quot;,&quot;messageNext&quot;:&quot;天，工具版本与生态行为可能已经变化。&quot;,&quot;postUpdate&quot;:&quot;2026-12-16 15:55:43&quot;}" hidden></div><p>抓包器 A 录到两条一模一样的上报，后面都没跟 ACK。抓包器 B 只录到一条，偏偏还跟着 ACK。把两份记录摊开，哪个抓包器更可信？</p>
+<p>最近对照不同监听器的记录时，我发现这个问法很容易把人带偏。真正要对的是<strong>哪一次发送被哪台监听器录下来了</strong>。我做了两份很小的练习包，里面还安排了另一台恰好用了相同序号的设备。</p>
+<span id="more"></span>
+
+<h2 id="先各看一眼"><a href="#先各看一眼" class="headerlink" title="先各看一眼"></a>先各看一眼</h2><p>下载<a href="/playground/zigbee-capture/observer-a.pcapng">监听器 A 的六帧</a>和<a href="/playground/zigbee-capture/observer-b.pcapng">监听器 B 的八帧</a>，分别用 Wireshark 打开。两个文件都是合成的明文数据，不含 FCS，时差和漏帧都是为了练习安排的。这里用的是带序号的传统 IEEE 802.15.4 MAC ACK。</p>
+<p>目标是源地址 <code>0x2222</code> 发往 <code>0x0000</code> 的 On&#x2F;Off 属性报告。第一次看 Zigbee 协议树，可以先看<a href="/posts/wireshark-zigbee-report-capture-guide/">如何辨认开关命令和属性上报</a>。如果手上的实际记录还没解密，只凭 MAC 头不能认定负载是一次开灯上报。</p>
+<p>两个窗口都填入下面这条显示过滤器。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">wpan.seq_no == 41</span><br></pre></td></tr></table></figure>
+
+<p>A 剩第 3、4 帧，都是数据。B 剩第 3、4、5、6 帧，两条数据，两条 ACK。先展开 B 的第 3 帧看看源地址。它来自 <code>0x3333</code>，跟在后面的第 4 帧也就不能拿来给目标设备算成功。</p>
+<p>传统 ACK 没有源、目的短地址。它带回的是前面那次发送的序号，序号只有 8 位，设备之间还可能撞号。用 <code>wpan.src16 == 0x2222</code> 筛选，连想找的 ACK 也会一起被藏起来。<a target="_blank" rel="noopener" href="https://www.wireshark.org/docs/dfref/w/wpan.html">Wireshark 的 802.15.4 字段表</a>和<a target="_blank" rel="noopener" href="https://onlinedocs.microchip.com/oxy/GUID-4B3D771E-5647-4191-AD45-C897B0D23071-en-US-3/GUID-5A6CBE5B-589F-4819-9C8E-FB38C636D8D8.html">自动应答的序号处理</a>可以对照着看。</p>
+<h2 id="把两台电脑的钟对上"><a href="#把两台电脑的钟对上" class="headerlink" title="把两台电脑的钟对上"></a>把两台电脑的钟对上</h2><p>清掉过滤器，找目标事件前后两边都录到的帧。对照源地址、目的地址、序号和帧内容，前面一组是 A1 和 B1，后面一组是 A5 和 B7。把时间显示格式切到带日期的绝对时间，两组都能看到 B 比 A 快 137 毫秒。</p>
+<p>想直接看看原始时间戳，也可以在下载目录运行下面的命令，把文件名换成 <code>observer-b.pcapng</code> 再跑一遍。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">tshark -r observer-a.pcapng -T fields \</span><br><span class="line">  -e frame.number -e frame.time_epoch -e frame.time_relative \</span><br><span class="line">  -e wpan.src16 -e wpan.seq_no -e wpan.frame_type</span><br></pre></td></tr></table></figure>
+
+<p>这两份练习包恰好从同一帧开始，直接看 <code>frame.time_relative</code> 就能抵消时差。实际抓包往往一台先启动，我会在两边选中同一条公共帧，分别<a target="_blank" rel="noopener" href="https://www.wireshark.org/docs/wsug_html_chunked/ChWorkTimeFormatsSection.html">设为时间参考</a>，再检查末尾另一组公共帧还能不能对齐。如果前后偏移变了，缩小到事件附近重新找参考。两份记录根本没有重叠时段，就没法拿来判断谁漏了同一次发送。</p>
+<h2 id="B-录到的是哪一次"><a href="#B-录到的是哪一次" class="headerlink" title="B 录到的是哪一次"></a>B 录到的是哪一次</h2><p>下表从第一组公共帧算起。时间已经对齐，空格用“未见”标出。</p>
+<table>
+<thead>
+<tr>
+<th>相对时间</th>
+<th>A</th>
+<th>B</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0.250 秒</td>
+<td>未见</td>
+<td>第 3 帧，另一台设备也用了 41</td>
+</tr>
+<tr>
+<td>1.000 秒</td>
+<td>第 3 帧，目标上报</td>
+<td>未见</td>
+</tr>
+<tr>
+<td>1.006 秒</td>
+<td>第 4 帧，同样的上报</td>
+<td>第 5 帧，目标上报</td>
+</tr>
+<tr>
+<td>1.007472 秒</td>
+<td>未见</td>
+<td>第 6 帧，ACK 41</td>
+</tr>
+</tbody></table>
+<p>比较 A3 和 A4，MAC 序号都是 41，帧内容相同，间隔 6 毫秒。再点开其中一帧，Info 栏里的 <code>Seq: 82</code> 是 ZCL 事务序号。找 MAC ACK 时要用协议树里 <code>IEEE 802.15.4 → Sequence Number</code> 的 <strong>41</strong>。</p>
+<p>B5 和 A4 的时刻、帧内容都对得上。B5 请求了确认，紧随其后的 B6 类型是 ACK，序号也匹配。这两个显示过滤器可以分别用来检查数据帧和确认帧。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">wpan.ack_request == 1 &amp;&amp; wpan.seq_no == 41</span><br><span class="line">wpan.frame_type == 2 &amp;&amp; wpan.seq_no == 41</span><br></pre></td></tr></table></figure>
+
+<p>写进排查记录时，我会把两次发送分开。</p>
+<blockquote>
+<p>第一次发送在 A 可见，两处均未捕获匹配 ACK。第二次发送在 A、B 两处都可见，B 记录到与它匹配的 ACK。</p>
+</blockquote>
+<p>这几行里还缺两件事。第一次发送后，对端究竟有没有回 ACK？第二次的 ACK，发送端自己有没有收到？前一个问题要补接收端记录，后一个要看发送端的发送确认和重试结果。至于网关界面为什么没变，还得继续查网关应用收到的内容。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a target="_blank" rel="noopener" href="https://github.com/Oniums">Oniums</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://oniums.github.io/posts/zigbee-two-sniffers-mac-ack/">https://oniums.github.io/posts/zigbee-two-sniffers-mac-ack/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://oniums.github.io" target="_blank">Oniums</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/zigbee/">Zigbee</a><a class="post-meta__tags" href="/tags/wireshark/">Wireshark</a><a class="post-meta__tags" href="/tags/%E6%8A%93%E5%8C%85/">抓包</a></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/posts/dot-cloudflare-tunnel-remote-tasks/" title="Dot 通过 Cloudflare Tunnel 提交任务，SSH 断了怎么办？"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Dot 通过 Cloudflare Tunnel 提交任务，SSH 断了怎么办？</div></div><div class="info-2"><div class="info-item-1">让云端助手 Dot 交一份任务就下线，等服务器跑完再取结果。用两次 SSH 会话和一次重复提交，检查任务能否续跑、会不会执行两遍。</div></div></div></a><a class="pagination-related" href="/posts/firmware-late-ack-retry/" title="迟到的 ACK，怎么把下一次按键的重试停了？"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">迟到的 ACK，怎么把下一次按键的重试停了？</div></div><div class="info-2"><div class="info-item-1">按键 A 超时，按键 B 刚发出去，A 的回包才到。用一段可运行的 Python 回放，查清为什么代码明明判断了序号，B 却没有重试。</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/posts/wireshark-zigbee-report-capture-guide/" title="用 Wireshark 分析 Zigbee 开关命令与属性上报"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-11</div><div class="info-item-2">用 Wireshark 分析 Zigbee 开关命令与属性上报</div></div><div class="info-2"><div class="info-item-1">灯已经亮了，网关界面还显示关闭。用 Wireshark 分别查开关命令和灯的属性上报，附六帧练习包。</div></div></div></a><a class="pagination-related" href="/posts/wireshark-thread-packet-capture/" title="用 Wireshark 抓取和分析 Thread 报文"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-07-28</div><div class="info-item-2">用 Wireshark 抓取和分析 Thread 报文</div></div><div class="info-2"><div class="info-item-1">先确认信道，把抓包时间与串口日志对齐，再用 Wireshark 过滤 MLE 和 IPv6 流量，辨认设备入网的各个阶段。</div></div></div></a><a class="pagination-related" href="/posts/zigbee-firmware-simulation-ias-zone/" title="Zigbee 门磁固件仿真，从入网到 IAS Zone 注册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">Zigbee 门磁固件仿真，从入网到 IAS Zone 注册</div></div><div class="info-2"><div class="info-item-1">同一份门磁固件接入两套虚拟网关，两边都收到了四次开合，只有一边能核对注册应答。附七帧练习包，演示怎样识别初始状态、分配编号和告警位。</div></div></div></a><a class="pagination-related" href="/posts/zigbee-switch-configuration-guide/" title="Zigbee On&#x2F;Off Switch Configuration（0x0007）属性与用法"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-11</div><div class="info-item-2">Zigbee On&#x2F;Off Switch Configuration（0x0007）属性与用法</div></div><div class="info-2"><div class="info-item-1">在开关端读取 SwitchType，修改并回读 SwitchActions，再对照两个拨动方向实际发出的 On、Off 或 Toggle 命令。</div></div></div></a></div></div><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><p class="comment-avatar-tip">评论公开可见，留言需要登录 GitHub。<a href="/tools/avatar/">机器人头像生成器</a>。</p><div class="comment-actions"><a id="comment-manage" href="https://github.com/Oniums/Oniums.github.io/discussions?discussions_q=in%3Atitle%20%22posts%2Fzigbee-two-sniffers-mac-ack%2F%22" target="_blank" rel="noopener noreferrer">管理 / 删除评论（GitHub） ↗</a><button id="comment-reload" type="button">刷新评论</button></div><p class="comment-manage-help">编辑或删除：打开对应讨论，在评论右上角点击 ⋯ → Edit / Delete。可用操作由 GitHub 根据账号权限决定；删除后返回这里刷新评论。</p><div class="comment-wrap"><div><div id="giscus-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E5%90%84%E7%9C%8B%E4%B8%80%E7%9C%BC"><span class="toc-text">先各看一眼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%8A%E4%B8%A4%E5%8F%B0%E7%94%B5%E8%84%91%E7%9A%84%E9%92%9F%E5%AF%B9%E4%B8%8A"><span class="toc-text">把两台电脑的钟对上</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#B-%E5%BD%95%E5%88%B0%E7%9A%84%E6%98%AF%E5%93%AA%E4%B8%80%E6%AC%A1"><span class="toc-text">B 录到的是哪一次</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"></div><div class="footer_custom_text">&copy; 2026 Oniums · 保持好奇，持续记录。<br><a href="https://beian.miit.gov.cn/" target="_blank" rel="nofollow noopener noreferrer">闽ICP备2021008449号-1</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.6.1"></script><script src="/js/main.js?v=5.6.1"></script><script src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js"></script><div class="js-pjax"><script>(() => {
+  const parseViewBox = viewBox => {
+    if (!viewBox) return null
+    const parts = viewBox.trim().split(/[\s,]+/).map(n => Number(n))
+    if (parts.length !== 4 || parts.some(n => Number.isNaN(n))) return null
+    return parts
+  }
+
+  const getSvgViewBox = svg => {
+    const attr = parseViewBox(svg.getAttribute('viewBox'))
+    if (attr) return attr
+
+    // Fallback: use bbox to build a viewBox
+    try {
+      const bbox = svg.getBBox()
+      if (bbox && bbox.width && bbox.height) return [bbox.x, bbox.y, bbox.width, bbox.height]
+    } catch (e) {
+      // getBBox may fail on some edge cases; ignore
+    }
+
+    const w = Number(svg.getAttribute('width')) || 0
+    const h = Number(svg.getAttribute('height')) || 0
+    if (w > 0 && h > 0) return [0, 0, w, h]
+    return [0, 0, 100, 100]
+  }
+
+  const setSvgViewBox = (svg, vb) => {
+    svg.setAttribute('viewBox', `${vb[0]} ${vb[1]} ${vb[2]} ${vb[3]}`)
+  }
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
+
+  const openSvgInNewTab = ({ source, initViewBox }) => {
+    const getClonedSvg = () => {
+      if (typeof source === 'string') {
+        const template = document.createElement('template')
+        template.innerHTML = source.trim()
+        const svg = template.content.querySelector('svg')
+        return svg ? svg.cloneNode(true) : null
+      }
+      if (source && typeof source.cloneNode === 'function') {
+        return source.cloneNode(true)
+      }
+      return null
+    }
+
+    const clone = getClonedSvg()
+    if (!clone) return
+    if (initViewBox && initViewBox.length === 4) {
+      clone.setAttribute('viewBox', initViewBox.join(' '))
+    }
+    if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    if (!clone.getAttribute('xmlns:xlink') && clone.innerHTML.includes('xlink:')) {
+      clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink')
+    }
+    // inject background to match current theme
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+    const bg = getComputedStyle(document.body).backgroundColor || (isDark ? '#1e1e1e' : '#ffffff')
+    if (!clone.style.background) clone.style.background = bg
+
+    const serializer = new XMLSerializer()
+    const svgSource = serializer.serializeToString(clone)
+    const htmlSource = `<!doctype html><html><head><meta charset="utf-8" />
+      <style>
+        html, body { width: 100%; height: 100%; margin: 0; display: flex; align-items: center; justify-content: center; background: ${bg}; }
+        svg { max-width: 100%; max-height: 100%; height: auto; width: auto; }
+      </style>
+      </head><body>${svgSource}</body></html>`
+    const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank', 'noopener')
+
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  }
+
+  const attachMermaidViewerButton = wrap => {
+    let btn = wrap.querySelector('.mermaid-open-btn')
+    if (!btn) {
+      btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'mermaid-open-btn'
+      wrap.appendChild(btn)
+    }
+
+    btn.innerHTML = '<i class="fa fa-search fa-fw" aria-hidden="true"></i>'
+
+    if (!btn.__mermaidViewerBound) {
+      btn.addEventListener('click', e => {
+        e.preventDefault()
+        e.stopPropagation()
+        const svg = wrap.__mermaidOriginalSvg || wrap.querySelector('svg')
+        if (!svg) return
+        const initViewBox = wrap.__mermaidInitViewBox
+        openSvgInNewTab({ source: svg, initViewBox })
+      })
+      btn.__mermaidViewerBound = true
+    }
+  }
+
+  // Zoom around a point (px, py) in the SVG viewport (in viewBox coordinates)
+  const zoomAtPoint = (vb, factor, px, py) => {
+    const w = vb[2] * factor
+    const h = vb[3] * factor
+    const nx = px - (px - vb[0]) * factor
+    const ny = py - (py - vb[1]) * factor
+    return [nx, ny, w, h]
+  }
+
+  const initMermaidGestures = wrap => {
+    // Clean up previous event listeners and pending frames
+    if (wrap.__mermaidAbortController) {
+      wrap.__mermaidAbortController.abort()
+      if (wrap.__mermaidRafId) cancelAnimationFrame(wrap.__mermaidRafId)
+    }
+    const ac = new AbortController()
+    wrap.__mermaidAbortController = ac
+    const svg = wrap.querySelector('svg')
+    if (!svg) return
+
+    // Ensure viewBox exists so gestures always work
+    const initVb = getSvgViewBox(svg)
+    wrap.__mermaidInitViewBox = initVb
+    wrap.__mermaidCurViewBox = initVb.slice()
+    setSvgViewBox(svg, initVb)
+    // Disable default gestures to prevent scroll chaining and pinch-zoom penetration in Chrome
+    svg.style.touchAction = 'none'
+
+    // Cache BoundingClientRect, throttled on scroll to reduce reflow
+    let cachedRect = svg.getBoundingClientRect()
+    let rectDirty = false
+    const markRectDirty = () => { rectDirty = true }
+    window.addEventListener('resize', markRectDirty, { signal: ac.signal })
+    window.addEventListener('scroll', markRectDirty, { signal: ac.signal, capture: true })
+    const getRect = () => {
+      if (rectDirty) {
+        cachedRect = svg.getBoundingClientRect()
+        rectDirty = false
+      }
+      return cachedRect
+    }
+
+    // Precompute clamp bounds from initial viewBox
+    const minW = initVb[2] * 0.1
+    const maxW = initVb[2] * 10
+    const minH = initVb[3] * 0.1
+    const maxH = initVb[3] * 10
+    const clampVb = vb => {
+      const out = vb.slice()
+      out[2] = clamp(out[2], minW, maxW)
+      out[3] = clamp(out[3], minH, maxH)
+      return out
+    }
+
+    // Throttle DOM updates using requestAnimationFrame
+    let pendingVb = null
+    let rafId = null
+    const applyVb = () => {
+      if (pendingVb) {
+        wrap.__mermaidCurViewBox = pendingVb
+        setSvgViewBox(svg, pendingVb)
+        pendingVb = null
+      }
+      rafId = null
+      wrap.__mermaidRafId = null
+    }
+    const setCurVb = vb => {
+      pendingVb = clampVb(vb)
+      if (!rafId) {
+        rafId = requestAnimationFrame(applyVb)
+        wrap.__mermaidRafId = rafId
+      }
+    }
+
+    const state = {
+      pointers: new Map(),
+      startVb: null,
+      startDist: 0,
+      lastPointerX: 0,
+      lastPointerY: 0
+    }
+
+    const onPointerDown = e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      svg.setPointerCapture(e.pointerId)
+      const curVb = wrap.__mermaidCurViewBox
+      state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (state.pointers.size === 1) {
+        state.startVb = curVb.slice()
+        state.lastPointerX = e.clientX
+        state.lastPointerY = e.clientY
+      } else if (state.pointers.size === 2) {
+        const pts = [...state.pointers.values()]
+        const dx = pts[0].x - pts[1].x
+        const dy = pts[0].y - pts[1].y
+        state.startDist = Math.hypot(dx, dy)
+        state.startVb = curVb.slice()
+      }
+    }
+
+    const onPointerMove = e => {
+      if (!state.pointers.has(e.pointerId)) return
+      state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      const curVb = wrap.__mermaidCurViewBox
+      const rect = getRect()
+      if (state.pointers.size === 1 && state.startVb) {
+        const p = state.pointers.values().next().value
+        const dxClient = p.x - state.lastPointerX
+        const dyClient = p.y - state.lastPointerY
+        state.lastPointerX = p.x
+        state.lastPointerY = p.y
+        const dx = dxClient * (curVb[2] / rect.width)
+        const dy = dyClient * (curVb[3] / rect.height)
+        setCurVb([curVb[0] - dx, curVb[1] - dy, curVb[2], curVb[3]])
+        return
+      }
+      if (state.pointers.size === 2 && state.startVb && state.startDist > 0) {
+        const pts = [...state.pointers.values()]
+        const dx = pts[0].x - pts[1].x
+        const dy = pts[0].y - pts[1].y
+        const dist = Math.hypot(dx, dy)
+        if (!dist) return
+        const factor = state.startDist / dist
+        const cx = (pts[0].x + pts[1].x) / 2
+        const cy = (pts[0].y + pts[1].y) / 2
+        const px = curVb[0] + (cx - rect.left) * (curVb[2] / rect.width)
+        const py = curVb[1] + (cy - rect.top) * (curVb[3] / rect.height)
+        setCurVb(zoomAtPoint(state.startVb, factor, px, py))
+      }
+    }
+
+    const onPointerUpOrCancel = e => {
+      // Release PointerCapture to avoid event capture anomalies
+      if (svg.hasPointerCapture && svg.hasPointerCapture(e.pointerId)) {
+        svg.releasePointerCapture(e.pointerId)
+      }
+      state.pointers.delete(e.pointerId)
+      if (state.pointers.size === 0) {
+        state.startVb = null
+        state.startDist = 0
+      } else if (state.pointers.size === 1) {
+        const p = state.pointers.values().next().value
+        state.lastPointerX = p.x
+        state.lastPointerY = p.y
+      }
+    }
+
+    const onWheel = e => {
+      // Prevent event bubbling from triggering external scroll
+      e.preventDefault()
+      e.stopPropagation()
+      // Normalize deltaY across deltaMode (Chrome uses pixels, Safari uses lines)
+      let delta = e.deltaY
+      if (e.deltaMode === 1) delta *= 16
+      else if (e.deltaMode === 2) delta *= 400
+
+      // Continuous zoom factor: smoother than fixed 1.1/0.9 steps
+      const zoomFactor = Math.pow(1.001, delta)
+
+      const curVb = wrap.__mermaidCurViewBox
+      const rect = getRect()
+      const px = curVb[0] + (e.clientX - rect.left) * (curVb[2] / rect.width)
+      const py = curVb[1] + (e.clientY - rect.top) * (curVb[3] / rect.height)
+      setCurVb(zoomAtPoint(curVb, zoomFactor, px, py))
+    }
+
+    const onDblClick = () => {
+      const init = wrap.__mermaidInitViewBox
+      if (init) setCurVb(init)
+    }
+
+    svg.addEventListener('pointerdown', onPointerDown, { signal: ac.signal })
+    svg.addEventListener('pointermove', onPointerMove, { signal: ac.signal })
+    svg.addEventListener('pointerup', onPointerUpOrCancel, { signal: ac.signal })
+    svg.addEventListener('pointercancel', onPointerUpOrCancel, { signal: ac.signal })
+    svg.addEventListener('wheel', onWheel, { passive: false, signal: ac.signal })
+    svg.addEventListener('dblclick', onDblClick, { signal: ac.signal })
+  }
+
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'neutral'
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      // Clean up event listeners before removing old SVG
+      if (item.__mermaidAbortController) {
+        item.__mermaidAbortController.abort()
+      }
+      const oldSvg = item.querySelector('svg')
+      if (oldSvg) oldSvg.remove()
+      let config = {}
+      try {
+        config = mermaidSrc.dataset.config ? JSON.parse(mermaidSrc.dataset.config) : {}
+      } catch (e) {
+        console.warn('[mermaid] failed to parse dataset.config:', e)
+      }
+      if (!config.theme) {
+        config.theme = theme
+      }
+      const mermaidThemeConfig = `%%{init: ${JSON.stringify(config)}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+        if (true) initMermaidGestures(item)
+        item.__mermaidOriginalSvg = svg
+        if (true) attachMermaidViewerButton(item)
+      }
+
+      const handleError = err => {
+        console.error(`[mermaid] render failed for block #${index}:`, err)
+        const errorEl = document.createElement('div')
+        errorEl.className = 'mermaid-error'
+        errorEl.textContent = `Mermaid render error: ${err.message || err}`
+        mermaidSrc.insertAdjacentElement('afterend', errorEl)
+      }
+
+      try {
+        const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+        // mermaid v9 and v10 compatibility
+        if (typeof renderFn === 'string') {
+          renderMermaid(renderFn)
+        } else {
+          renderFn.then(({ svg }) => renderMermaid(svg)).catch(handleError)
+        }
+      } catch (err) {
+        handleError(err)
+      }
+    })
+  }
+
+  const codeToMermaid = $article => {
+    const codeMermaidEle = $article.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    const $article = document.getElementById('article-container')
+    if (!$article) return
+
+    if (true) codeToMermaid($article)
+    const $mermaid = $article.querySelectorAll('.mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script><script>(() => {
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  const option = {"data-category":"Announcements","data-mapping":"pathname","data-strict":"1","data-lang":"zh-CN","data-input-position":"top","data-reactions-enabled":"1","data-emit-metadata":"1"}
+
+  const getGiscusTheme = theme => theme === 'dark' ? 'dark' : 'light'
+
+  const createScriptElement = config => {
+    const ele = document.createElement('script')
+    Object.entries(config).forEach(([key, value]) => {
+      ele.setAttribute(key, value)
+    })
+    return ele
+  }
+
+  const loadGiscus = (el = document, key) => {
+    const mappingConfig = isShuoshuo
+      ? { 'data-mapping': 'specific', 'data-term': key }
+      : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
+
+    const giscusConfig = {
+      src: 'https://giscus.app/client.js',
+      'data-repo': 'Oniums/Oniums.github.io',
+      'data-repo-id': 'R_kgDOHhgkJQ',
+      'data-category-id': 'DIC_kwDOHhgkJc4DF_vO',
+      'data-theme': getGiscusTheme(document.documentElement.getAttribute('data-theme')),
+      'data-reactions-enabled': '1',
+      crossorigin: 'anonymous',
+      async: true,
+      ...option,
+      ...mappingConfig
+    }
+
+    const scriptElement = createScriptElement(giscusConfig)
+
+    el.querySelector('#giscus-wrap').appendChild(scriptElement)
+
+    if (isShuoshuo) {
+      window.shuoshuoComment.destroyGiscus = () => {
+        if (el.children.length) {
+          el.innerHTML = ''
+          el.classList.add('no-comment')
+        }
+      }
+    }
+  }
+
+  const changeGiscusTheme = theme => {
+    const iframe = document.querySelector('#giscus-wrap iframe')
+    if (iframe) {
+      const message = {
+        giscus: {
+          setConfig: {
+            theme: getGiscusTheme(theme)
+          }
+        }
+      }
+      iframe.contentWindow.postMessage(message, 'https://giscus.app')
+    }
+  }
+
+  btf.addGlobalFn('themeChange', changeGiscusTheme, 'giscus')
+
+  if (isShuoshuo) {
+    'Giscus' === 'Giscus'
+      ? window.shuoshuoComment = { loadComment: loadGiscus }
+      : window.loadOtherComment = loadGiscus
+    return
+  }
+
+  if ('Giscus' === 'Giscus' || !true) {
+    if (true) btf.loadComment(document.getElementById('giscus-wrap'), loadGiscus)
+    else loadGiscus()
+  } else {
+    window.loadOtherComment = loadGiscus
+  }
+})()</script></div><script src="/js/comment-support.js?v=20260920-2" defer></script><script type="module" src="/js/local-weather.mjs?v=20260920-2"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索协议、固件与工程实践" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.6.1"></script></div></div></body></html>

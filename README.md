@@ -37,7 +37,9 @@ Hexo 首先把生成结果写入 `public/`，站点检查通过后，再由受�
 - `source/about/`：个人介绍
 - `source/experience/`：匿名化工作经历
 - `source/projects/`：项目与实践方向；公开项目及各自许可证见[开源项目栏目](source/open-source/index.md)。
-- 本期教程包括 [HA Marketplace 安装与启用](source/_posts/ha-marketplace-zha-install-guide.md)、[Zigbee 开关配置](source/_posts/zigbee-switch-configuration-guide.md)和 [Wireshark 抓 Zigbee 上报](source/_posts/wireshark-zigbee-report-capture-guide.md)。
+- [WATCH FIT 4 计数器 App](source/_posts/watch-fit-4-lite-wearable-app.md)附[首页源码](source/playground/lite-wearable/counter-page.zip)。[Dot 远程任务](source/_posts/dot-cloudflare-tunnel-remote-tasks.md)记录通过 Cloudflare Tunnel 提交后断线重连的验证方法。另见 [curl 的大小写代理变量](source/_posts/curl-proxy-environment-case.md)。
+- [Zigbee 固件仿真记录](source/_posts/zigbee-firmware-simulation-ias-zone.md)和[双监听器抓包](source/_posts/zigbee-two-sniffers-mac-ack.md)使用[合成练习包](source/playground/zigbee-capture/)。[迟到的应用层 ACK](source/_posts/firmware-late-ack-retry.md)提供可运行的 Python 时序回放。
+- 其他实操教程包括 [HA Marketplace 安装与启用](source/_posts/ha-marketplace-zha-install-guide.md)、[Zigbee 开关配置](source/_posts/zigbee-switch-configuration-guide.md)和 [Wireshark 抓 Zigbee 上报](source/_posts/wireshark-zigbee-report-capture-guide.md)。
 - 文章页可展开无声动画或分镜文字。分镜在 `tools/article-films/storyboards.json`，在装有 Manim Community 0.22.1、FFmpeg、Noto Sans CJK SC 的环境中运行 `python tools/article-films/render.py <文章 slug>` 生成 MP4 和封面。成品位于 `source/playground/article-films/`，日常 Hexo 构建直接使用成品。
 - `source/tools/`：公开工具箱，含七个工程工具、头像生成器与天气站，以及空间站入口；页面为静态文件；`assets/calculations.mjs` 为纯计算核心。工程工具输入仅在浏览器内处理，配网内容不持久化；天气与空间站连接各自注明的公开服务。二维码依赖为本地固定版本副本，来源与许可见 `source/tools/assets/vendor/README.md`。
 - 第二批工具：`firmware-diff/` 对比本地 BIN（最多 64 MiB / 文件，模块 Worker 计算 SHA-256 和差异）；`log-timeline/` 整理时间戳、事件与 CSV，通过公开步骤 ID 跳转配网播放器；`thread-dataset/` 查看 TLV、隐藏凭据和网络标识。核心逻辑分别在 `assets/binary-core.mjs`、`timeline-core.mjs`、`dataset-core.mjs`，边界测试在 `tools/test-analysis-tools.mjs`。

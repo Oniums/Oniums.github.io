@@ -4,6 +4,180 @@
   
     
     <entry>
+      <title>给 WATCH FIT 4 写一个计数器 App</title>
+      <link href="/posts/watch-fit-4-lite-wearable-app/"/>
+      <url>/posts/watch-fit-4-lite-wearable-app/</url>
+      
+        <content type="html"><![CDATA[<p>给 WATCH FIT 4 写个自己用的小应用，我最先卡住的地方是手机。手表平时配着 iPhone 用，能在运动健康里看到应用市场，可自己编出来的 HAP 要从哪里装进去？</p><p>查完<a href="https://developer.huawei.com/consumer/cn/doc/lite-wearable-guides/lite-wearable-bpta-guide/">轻量级智能穿戴开发指南</a>，我把手头的工作分成了两段。写页面、构建、检查打进包里的脚本，电脑上就能做。按这份指南安装调试包，还要准备一台<strong>运行 HarmonyOS 5 以前版本的华为手机</strong>。这里说的是手机的系统版本。</p><p>我先做了个计数器。点两下加一，再点清零，刚好能把布局、事件和数据绑定都试一遍。<strong>这次实际跑到了电脑端的脚本测试，手表安装和触摸效果还没验证。</strong></p><span id="more"></span><h2 id="新建工程时找带-Lite-的模板"><a href="#新建工程时找带-Lite-的模板" class="headerlink" title="新建工程时找带 Lite 的模板"></a>新建工程时找带 Lite 的模板</h2><p>在<a href="https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/support-device/">开发套件支持设备清单</a>中搜索 WATCH FIT 4，可以在 Lite Wearable 一栏找到它。打开 DevEco Studio，新建工程时选 <code>[Lite]Empty Ability</code>，设备类型选 <code>Lite Wearable</code>。如果创建出来的首页是一个 <code>.ets</code> 文件，先回头核对模板，下面这个例子用的是 HML、CSS 和 JavaScript。</p><p>保留模板生成的应用入口和配置。在 <code>config.json</code> 的 <code>module.js</code> 里找 <code>pages</code>，看看排在第一位的页面。下面假设它叫 <code>pages/index/index</code>。在工程里找到这组同名文件，直接改首页就够了。</p><h2 id="让两个按钮共用一个数字"><a href="#让两个按钮共用一个数字" class="headerlink" title="让两个按钮共用一个数字"></a>让两个按钮共用一个数字</h2><p>可以<a href="/playground/lite-wearable/counter-page.zip">下载计数器首页的三个文件</a>，放进新建工程的首页目录。压缩包里只有页面源码，项目配置和签名沿用自己的工程。</p><p><code>index.hml</code> 里给计数值留一整行。两个按钮分开放，戴着手表点的时候不容易误碰清零。</p><figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">div</span> <span class="attr">class</span>=<span class="string">&quot;page&quot;</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">text</span> <span class="attr">class</span>=<span class="string">&quot;value&quot;</span>&gt;</span>&#123;&#123;count&#125;&#125;<span class="tag">&lt;/<span class="name">text</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">input</span> <span class="attr">class</span>=<span class="string">&quot;key&quot;</span> <span class="attr">type</span>=<span class="string">&quot;button&quot;</span> <span class="attr">value</span>=<span class="string">&quot;+1&quot;</span> <span class="attr">onclick</span>=<span class="string">&quot;addOne&quot;</span>&gt;</span><span class="tag">&lt;/<span class="name">input</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">input</span> <span class="attr">class</span>=<span class="string">&quot;key&quot;</span> <span class="attr">type</span>=<span class="string">&quot;button&quot;</span> <span class="attr">value</span>=<span class="string">&quot;清零&quot;</span> <span class="attr">onclick</span>=<span class="string">&quot;reset&quot;</span>&gt;</span><span class="tag">&lt;/<span class="name">input</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">div</span>&gt;</span></span><br></pre></td></tr></table></figure><p><code>index.css</code> 用纵向排列。预览时选方形表屏，检查最下面的按钮有没有被圆角裁掉。</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.page</span> &#123;</span><br><span class="line">  <span class="attribute">width</span>: <span class="number">100%</span>;</span><br><span class="line">  <span class="attribute">height</span>: <span class="number">100%</span>;</span><br><span class="line">  <span class="attribute">flex-direction</span>: column;</span><br><span class="line">  <span class="attribute">align-items</span>: center;</span><br><span class="line">  <span class="attribute">justify-content</span>: center;</span><br><span class="line">  <span class="attribute">background-color</span>: <span class="number">#101820</span>;</span><br><span class="line">&#125;</span><br><span class="line"><span class="selector-class">.value</span> &#123;</span><br><span class="line">  <span class="attribute">color</span>: <span class="number">#ffffff</span>;</span><br><span class="line">  <span class="attribute">font-size</span>: <span class="number">48px</span>;</span><br><span class="line">  <span class="attribute">text-align</span>: center;</span><br><span class="line">  <span class="attribute">width</span>: <span class="number">100%</span>;</span><br><span class="line">  <span class="attribute">height</span>: <span class="number">80px</span>;</span><br><span class="line">&#125;</span><br><span class="line"><span class="selector-class">.key</span> &#123;</span><br><span class="line">  <span class="attribute">width</span>: <span class="number">200px</span>;</span><br><span class="line">  <span class="attribute">height</span>: <span class="number">64px</span>;</span><br><span class="line">  <span class="attribute">margin-top</span>: <span class="number">16px</span>;</span><br><span class="line">  <span class="attribute">font-size</span>: <span class="number">28px</span>;</span><br><span class="line">  <span class="attribute">color</span>: <span class="number">#ffffff</span>;</span><br><span class="line">  <span class="attribute">background-color</span>: <span class="number">#126453</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><p><code>index.js</code> 只保留当前页面的计数，重新创建页面时从 0 开始。</p><figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">export</span> <span class="keyword">default</span> &#123;</span><br><span class="line">  <span class="attr">data</span>: &#123; <span class="attr">count</span>: <span class="number">0</span> &#125;,</span><br><span class="line"></span><br><span class="line">  <span class="comment">// “+1”按钮的点击回调，更新页面绑定的计数。</span></span><br><span class="line">  <span class="title function_">addOne</span>(<span class="params"></span>) &#123;</span><br><span class="line">    <span class="variable language_">this</span>.<span class="property">count</span> += <span class="number">1</span>;</span><br><span class="line">  &#125;,</span><br><span class="line"></span><br><span class="line">  <span class="comment">// 清零按钮只修改内存里的值，不写入存储。</span></span><br><span class="line">  <span class="title function_">reset</span>(<span class="params"></span>) &#123;</span><br><span class="line">    <span class="variable language_">this</span>.<span class="property">count</span> = <span class="number">0</span>;</span><br><span class="line">  &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure><p>用预览器打开首页，按 <code>+1 → +1 → 清零</code>，预期依次看到 <code>0 → 1 → 2 → 0</code>。如果首页还是模板原来的文字，先查 <code>pages</code> 指向的文件。按钮能显示但数字没变，就把 <code>onclick</code> 里的名字与 JS 方法逐个核对，再看改的是不是 <code>&#123;&#123;count&#125;&#125;</code> 绑定的字段。</p><h2 id="HAP-里怎么找不到-index-js"><a href="#HAP-里怎么找不到-index-js" class="headerlink" title="HAP 里怎么找不到 index.js"></a>HAP 里怎么找不到 index.js</h2><p>用 DevEco Studio 的 Build 菜单构建 HAP，在模块的 <code>build/outputs</code> 下找这次生成的包。先留一份未签名产物做检查。下面这条命令用 Python 列出压缩包内的文件，把文件名换成实际路径即可。</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python -m zipfile -l counter-unsigned.hap</span><br></pre></td></tr></table></figure><p>我在 Windows 上还试了一条离线构建路径，用的是 <a href="https://repo.huaweicloud.com/openharmony/os/4.1-Release/">OpenHarmony 4.1 Release SDK</a> 的 JS、ETS、toolchains 组件和 Hvigor 4.1.2。构建提示找不到 <code>sdk.dir</code> 时，我把当前进程的 <code>OHOS_BASE_SDK_HOME</code> 指向<strong>包含 <code>11</code> 子目录的上一级目录</strong>，这套组合才找到 SDK。这个目录名只对应这次实验，照着 IDE 模板做可以跳过这一步。</p><p>那次生成的未签名 HAP 打开后只有一个 BIN。我把它和构建目录里的 BIN 逐字节比较，两份相同。再往里查，页面脚本和配置都封在 BIN 里。把编译后的脚本交给 SDK 附带的 JerryScript，模拟页面数据绑定并调用点击回调，读到了 <code>0、1、2、0</code>。</p><p>这一步能查出改错页面、打进旧脚本之类的问题。字有多大、按钮能不能点到、手表是否接受签名，仍然要拿到表上试。上面的页面代码为讲解重新整理过，离线构建用的是当时的计数器样例。</p><h2 id="有了调测手机，怎么把包送上手表"><a href="#有了调测手机，怎么把包送上手表" class="headerlink" title="有了调测手机，怎么把包送上手表"></a>有了调测手机，怎么把包送上手表</h2><p>下面按官方<a href="https://developer.huawei.com/consumer/cn/doc/App/agc-help-add-device-0000001946142249/">注册调试设备</a>里“运动手表”的步骤和<a href="https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/app-debugging-faq-0005/">安装说明</a>整理。</p><ol><li>在符合前面版本条件的手机上更新运动健康，安装应用调测助手。通过运动健康配对手表，确认调测助手能显示手表型号和 UDID。</li><li>在开发者中心添加调试设备，填入<strong>手表</strong>的 UDID。为应用准备调试证书和调试 Profile，生成 Profile 时要选中这块表，核对应用包名与工程一致。</li><li>在 DevEco Studio 的签名配置中选择手动签名，配置匹配的密钥库、别名、证书和 Profile，重新构建。Lite Wearable 无法直接连接 IDE 做自动签名。签名文件和密码留在本机。</li><li>把这次生成的<strong>已签名 HAP</strong> 复制到手机的 <code>/sdcard/haps/</code> 目录。打开应用调测助手，确认当前连接的表，进入“应用管理”选择安装包。</li><li>从手表应用列表启动计数器。再点两次加一、一次清零。接着连点到两位数，看看数字有没有被裁掉，也留意一次点击会不会加两次。</li></ol><p>如果手边只有 iPhone，可以先把前三个页面文件和电脑上的构建结果留好。<a href="https://consumer.huawei.com/cn/support/content/zh-cn15903440/">应用市场说明</a>讲的是已经上架的应用。要判断自己的调试包能不能装，我会先在调测助手里找这块表的 UDID。这个入口还没找到，反复改页面代码也解决不了安装问题。</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 搭建教程 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> HarmonyOS </tag>
+            
+            <tag> Lite Wearable </tag>
+            
+            <tag> JavaScript </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>Zigbee 门磁固件仿真，从入网到 IAS Zone 注册</title>
+      <link href="/posts/zigbee-firmware-simulation-ias-zone/"/>
+      <url>/posts/zigbee-firmware-simulation-ias-zone/</url>
+      
+        <content type="html"><![CDATA[<p>把同一份门磁固件分别接到两套虚拟网关上，门开合两轮，两个网关都收到了四次变化。如果测试脚本只数消息，两边都能打勾。</p><p>我把其中一份记录里的 Zone ID 改了一个数，重新跑判定，结果就变了。奇怪的是，那个数原本就是测试程序自己规定的。换个网关，它凭什么还得用这个编号？</p><span id="more"></span><h2 id="先让固件自己把消息发出来"><a href="#先让固件自己把消息发出来" class="headerlink" title="先让固件自己把消息发出来"></a>先让固件自己把消息发出来</h2><p>这轮实验把原始固件装进模拟器。测试程序改变虚拟引脚的电平，门磁固件自己处理中断、消抖和上报。另一端运行网关，记录实际收到的消息。如果测试程序直接调用“开门”回调，就算输入脚接错了，后面照样能跑通。</p><p>为了看清中间哪一步出了问题，我在三处留了记录。</p><table><thead><tr><th>观察位置</th><th>记录什么</th><th>能排查的问题</th></tr></thead><tbody><tr><td>虚拟板</td><td>引脚翻转时刻、持续时间、唤醒</td><td>输入是否真的送到了板上</td></tr><tr><td>终端</td><td>入网结果、输入回调、发送分支</td><td>固件有没有处理这次动作</td></tr><tr><td>对端</td><td>收到消息的时刻、源端点、命令和内容</td><td>对端实际收到了什么</td></tr></tbody></table><p>仿真里有个容易忽略的细节。测试程序让引脚保持低电平一段时间，如果用的是宿主机的休眠函数，电脑负载一变，固件可能只来得及跑几条指令。我用虚拟时间安排动作，再用同一条时间线检查回调和收包。</p><p>举个例子，假设第 1 秒开门、第 2 秒关门。我会在每次翻转引脚后找第一条状态相符的通知，而且这条通知不能再拿去匹配下一次动作。还要跑一轮完全不动门的对照。这样，刚上线时发来的状态快照就不会被算成手动关门。</p><p>我还做了两组入网失败的对照。一组让网络关闭入网许可，另一组开放许可，把模拟路径损耗调得很大。终端交出了相同的失败状态。往前看接收记录，前一组收过信标，后一组一帧都没收到。只存最终状态，这两轮就没法区分了。<a href="/posts/zigbee-network-joining-flow/">入网时如何看信标和关联请求</a></p><h2 id="一个写死的编号"><a href="#一个写死的编号" class="headerlink" title="一个写死的编号"></a>一个写死的编号</h2><p>门磁用 IAS Zone Cluster（<code>0x0500</code>）报告状态。这里的网关兼任报警系统的控制端（CIE）。在这次采用的注册流程里，网关用 Zone Enroll Response 告诉终端注册结果和分配的 Zone ID，门磁后续发来的 Zone Status Change Notification 也带着编号。两条命令的字段可以对照 <a href="https://github.com/zigpy/zigpy/blob/dev/zigpy/zcl/clusters/security.py">zigpy 的 IAS Zone 定义</a>。</p><p>早期的测试网关每次都发同一个编号，校验脚本也写死了这个数。只要两边一直没换过，哪怕终端忽略应答、碰巧用了默认值，测试也看不出来。</p><p>我先在记录副本上改动通知编号，确认旧脚本在比较什么。随后改了测法，<strong>每轮都从成功的注册应答取出编号，再用它核对同一设备、同一端点随后发来的通知</strong>。单改一份记录只能试出校验逻辑，要验证固件，还得让网关真的分配别的编号，再从头跑一遍。</p><p>我特意让测试网关分配了一次 <code>0</code>。这一轮通知也带着 <code>0</code>。用 <code>if zone_id</code> 判断“有没有拿到编号”，偏偏会丢掉这轮。记录缺失可以用 <code>None</code> 表示，编号为零要照常比较。</p><h2 id="换一套网关再试"><a href="#换一套网关再试" class="headerlink" title="换一套网关再试"></a>换一套网关再试</h2><p>两轮用相同的门磁固件，各自从干净的虚拟存储启动。一轮用 <a href="https://github.com/zigpy/ziggurat">Ziggurat</a> 的模拟网络，测试端负责回复注册请求。另一轮让单独一颗虚拟 MCU 运行网关固件。两条路径共享无线介质模型，网关端各自处理协议。</p><table><thead><tr><th>这轮看到的现象</th><th>协议栈加测试应答</th><th>独立网关固件</th></tr></thead><tbody><tr><td>四次输入变化都收到了对应通知</td><td>是</td><td>是</td></tr><tr><td>记录到这次注册应答分配的编号</td><td>是</td><td>未观察到应答</td></tr><tr><td>能核对后续通知使用了本轮分配值</td><td>能</td><td>证据不足</td></tr></tbody></table><p>第二轮甚至能看到网关应用处理状态的分支。它足以回答“对端有没有处理开合”，但从通知中读到一个数，没法反推出这个数由谁、在哪一次注册时分配。第二轮的注册结果就留在待确认。</p><h2 id="用七帧练习包复查一次"><a href="#用七帧练习包复查一次" class="headerlink" title="用七帧练习包复查一次"></a>用七帧练习包复查一次</h2><p><a href="/playground/zigbee-capture/ias-zone-example.pcapng">下载 IAS Zone 练习包</a>。这是单独合成的明文教学数据，保留七条应用消息，省略入网和链路确认。假设门最初关着，从第 1 秒开始，每隔一秒依次开、关、开、关。用 Wireshark 打开，逐行试下面的显示过滤器。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">zbee_aps.cluster == 0x0500</span><br><span class="line">zbee_zcl_ias.zone.enroll_code == 0</span><br><span class="line">zbee_zcl_ias.zone.status.alarm_1 == 1</span><br></pre></td></tr></table></figure><p>第二行只留下第 2 帧。展开它看两个相邻的零，一个是成功响应码，另一个才是分配的 Zone ID。第三行留下第 4、6 帧，也就是两次开门。<a href="https://www.wireshark.org/docs/dfref/z/zbee_zcl_ias.zone.html">Wireshark 的 IAS Zone 字段表</a></p><table><thead><tr><th>帧号</th><th>文件里的时间</th><th>读到的内容</th></tr></thead><tbody><tr><td>1、2</td><td>0、0.050 秒</td><td>注册请求和成功应答，分配编号 0</td></tr><tr><td>3</td><td>0.200 秒</td><td>初始状态 <code>0x0020</code>，还没有开过门</td></tr><tr><td>4、5</td><td>1.040、2.035 秒</td><td><code>0x0021 → 0x0020</code>，第一次开合</td></tr><tr><td>6、7</td><td>3.031、4.042 秒</td><td><code>0x0021 → 0x0020</code>，第二次开合</td></tr></tbody></table><p>这个例子还有两处适合拿来试自己的脚本。把整个 <code>ZoneStatus</code> 和 <code>1</code> 比较，一次开门都找不到，因为示例保留了 <code>0x0020</code> 这一位。取 <code>status &amp; 0x0001</code> 才能单独读出 Alarm 1。再把所有通知都算成动作，又会凭空多出一次关门。</p><p>最后试试 <code>frame.number &gt;= 3</code>。现在开合顺序仍然完整，恰好缺了分配编号的应答。回头看第二套网关的结果，就能体会为什么收包和注册要分两栏写。</p><p>这些实验跑在虚拟网络里。真机的射频表现、休眠电流和真实网关兼容性，还需要另测。如果手上只有监听器记录，另一个常见问题是<a href="/posts/zigbee-two-sniffers-mac-ack/">抓包器漏掉了确认帧</a>。</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 工程实践 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> Zigbee </tag>
+            
+            <tag> 固件仿真 </tag>
+            
+            <tag> IAS Zone </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>Dot 通过 Cloudflare Tunnel 提交任务，SSH 断了怎么办？</title>
+      <link href="/posts/dot-cloudflare-tunnel-remote-tasks/"/>
+      <url>/posts/dot-cloudflare-tunnel-remote-tasks/</url>
+      
+        <content type="html"><![CDATA[<p>我想让云端助手 Dot 帮忙看一段代码。它拿到指定版本的样例，提交审查，过一会儿回来读结果。麻烦出在“过一会儿”。如果 SSH 刚好在提交后断开，Dot 没拿到回执，服务器却已经开工了，这时再交一遍会怎样？</p><p>我先让它跑了一个不调用模型的短任务。第一条 SSH 连接在任务结束前就关掉，第二条连接在任务完成后才建起来。两次连接中间，服务器把活干完了。再拿原来的编号重交一次，启动记录仍然只有一条。</p><span id="more"></span><h2 id="先确认连到了谁"><a href="#先确认连到了谁" class="headerlink" title="先确认连到了谁"></a>先确认连到了谁</h2><p>我把负责发起连接的云端助手叫作 Dot。它通过客户端 <code>cloudflared</code> 连接到受 Cloudflare Access 保护的主机名。服务器一侧的 Tunnel 连接器把流量交给本机 SSH 服务。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">Dot 的 SSH 客户端</span><br><span class="line">  → 客户端 cloudflared</span><br><span class="line">  → Cloudflare Access</span><br><span class="line">  → Tunnel 连接器</span><br><span class="line">  → sshd</span><br><span class="line">  → 受限任务入口</span><br></pre></td></tr></table></figure><p>接入步骤可以看<a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-cloudflared-authentication/">通过客户端 cloudflared 连接 SSH</a>。我这里有两个条件，客户端没有人守着浏览器登录，服务端也不需要交互终端。于是给自动化入口单独配置了 <a href="https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/">Access 服务凭证和 Service Auth 策略</a>，SSH 仍使用独立账号和专用公钥。</p><p>第一次验收时，普通 HTTPS 请求能拿到响应，公共 WebSocket 回显也正常。换成实际入口、不带授权去试，Access 返回了 403，隧道侧请求计数没增加。这个结果让我把检查位置往前挪到了 Access。公共回显用的根本是另一个域名。</p><p>带上授权后，客户端核对已经通过可信渠道确认的主机公钥，再读账号、主机名和工作目录。服务端同时查 <code>sshd</code> 记录的公钥指纹。这次连接器从本机回源，所以服务端看到的来源是回环地址。要查具体是哪份服务凭证通过了策略，还要看 Access 审计记录。</p><h2 id="SSH-只等一张回执"><a href="#SSH-只等一张回执" class="headerlink" title="SSH 只等一张回执"></a>SSH 只等一张回执</h2><p>我把提交做成一个很短的操作。登录账号能向本机的任务服务发请求，任务服务用另一个账号执行。两者通过 Unix 套接字通信，由 <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html">systemd 管理套接字和服务</a>。服务端接受限定的操作和参数，执行时读一份固定版本的样例。SSH 会话结束时，执行进程还归服务管理。</p><p>这里有个顺序很重要。<strong>任务编号要在第一次发请求之前就由客户端生成并保存。</strong> 如果编号由服务器生成，回执丢了，客户端连该查哪个编号都不知道。</p><p>用虚构的 <code>R17</code> 走一遍。Dot 请求检查样例的一个固定版本，服务端在持久记录里为这个编号登记请求摘要，成功占用编号的那一次才有资格启动任务。摘要要涵盖会改变结果的输入，比如项目、版本、审查范围和问题原文。查记录时还要核对请求者身份。</p><table><thead><tr><th>服务端收到的请求</th><th>处理</th></tr></thead><tbody><tr><td>第一次收到 <code>R17</code></td><td>登记，返回已受理，安排执行</td></tr><tr><td><code>R17</code> 还在运行，原样重交</td><td>返回同一任务的当前状态</td></tr><tr><td><code>R17</code> 已完成，原样重交</td><td>返回原记录，允许取回结果</td></tr><tr><td>仍叫 <code>R17</code>，版本或问题变了</td><td>报冲突，保留原记录</td></tr></tbody></table><p>登记时要把查重和占用编号做成一次不可分割的操作。否则两个进程可能同时查到“还没有 R17”，各启动一份。这里的重复保护依赖那份持久记录。如果进程恰好在登记之后、启动之前退出，恢复时需要查执行证据，不能看见一条旧的“运行中”就自动再跑。</p><h2 id="故意丢一次回执"><a href="#故意丢一次回执" class="headerlink" title="故意丢一次回执"></a>故意丢一次回执</h2><p>我把这个问题拆成两次试验。云端联测检查的是跨连接能不能拿到同一份结果。下面保留当时的事件顺序，编号和事件名都做了简化。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">连接 A    提交 R17，服务端已受理</span><br><span class="line">连接 A    关闭</span><br><span class="line">服务端    R17 执行结束，退出码为 0</span><br><span class="line">连接 B    查询 R17，取回结果</span><br><span class="line">连接 B    原样重交 R17，命中已有记录</span><br></pre></td></tr></table></figure><p>我核对了三处时间，第一次连接关闭早于任务完成，第二次连接建立晚于任务完成，重交后记录里的开始时间没变。再数一次进程启动事件，只有一条。两次拿到相同文本本身证明不了这一点，执行两遍也可能答得一模一样。</p><p>另一次在服务器本机做。提交端把完整请求写完，立刻断开，故意不读回执。重新连上，带同一个编号和同一份参数再发一次。这种情况下也只看到一次启动。接着只改请求参数，确认服务端报冲突。这一轮测到了回执丢失，和前面那次真实云端断线各覆盖了一种情况。</p><h2 id="有一回，答案比进程早到了十几秒"><a href="#有一回，答案比进程早到了十几秒" class="headerlink" title="有一回，答案比进程早到了十几秒"></a>有一回，答案比进程早到了十几秒</h2><p>接上真正的审查任务后，还碰到一个收尾问题。一次本机试验中，模型已经发出回合完成事件，命令行进程又过了约 16 秒才正常退出。这十几秒里如果急着报成功，后面的输出检查就被跳过了。</p><p>我现在会等到结果可读、内容检查通过、进程正常退出，再把状态改成完成。提交端掉线可以继续跑，执行服务本身中断则要单独处理。测试中断服务后，旧任务恢复为“已中断”，原编号重交不会直接再执行。整机重启和恢复旧备份还没用这套场景验过。</p><p>现在遇到断线，我先让 Dot 查一下 R17。要是查到任务还在跑，就等它跑完。查不到记录时，也带上原编号和原参数再提交。换个新编号，服务端就只能把它当成另一份工作了。</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 工程实践 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> Linux </tag>
+            
+            <tag> Cloudflare Tunnel </tag>
+            
+            <tag> SSH </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>两个 Zigbee 抓包器，为什么只有一个看到了 ACK？</title>
+      <link href="/posts/zigbee-two-sniffers-mac-ack/"/>
+      <url>/posts/zigbee-two-sniffers-mac-ack/</url>
+      
+        <content type="html"><![CDATA[<p>抓包器 A 录到两条一模一样的上报，后面都没跟 ACK。抓包器 B 只录到一条，偏偏还跟着 ACK。把两份记录摊开，哪个抓包器更可信？</p><p>最近对照不同监听器的记录时，我发现这个问法很容易把人带偏。真正要对的是<strong>哪一次发送被哪台监听器录下来了</strong>。我做了两份很小的练习包，里面还安排了另一台恰好用了相同序号的设备。</p><span id="more"></span><h2 id="先各看一眼"><a href="#先各看一眼" class="headerlink" title="先各看一眼"></a>先各看一眼</h2><p>下载<a href="/playground/zigbee-capture/observer-a.pcapng">监听器 A 的六帧</a>和<a href="/playground/zigbee-capture/observer-b.pcapng">监听器 B 的八帧</a>，分别用 Wireshark 打开。两个文件都是合成的明文数据，不含 FCS，时差和漏帧都是为了练习安排的。这里用的是带序号的传统 IEEE 802.15.4 MAC ACK。</p><p>目标是源地址 <code>0x2222</code> 发往 <code>0x0000</code> 的 On&#x2F;Off 属性报告。第一次看 Zigbee 协议树，可以先看<a href="/posts/wireshark-zigbee-report-capture-guide/">如何辨认开关命令和属性上报</a>。如果手上的实际记录还没解密，只凭 MAC 头不能认定负载是一次开灯上报。</p><p>两个窗口都填入下面这条显示过滤器。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">wpan.seq_no == 41</span><br></pre></td></tr></table></figure><p>A 剩第 3、4 帧，都是数据。B 剩第 3、4、5、6 帧，两条数据，两条 ACK。先展开 B 的第 3 帧看看源地址。它来自 <code>0x3333</code>，跟在后面的第 4 帧也就不能拿来给目标设备算成功。</p><p>传统 ACK 没有源、目的短地址。它带回的是前面那次发送的序号，序号只有 8 位，设备之间还可能撞号。用 <code>wpan.src16 == 0x2222</code> 筛选，连想找的 ACK 也会一起被藏起来。<a href="https://www.wireshark.org/docs/dfref/w/wpan.html">Wireshark 的 802.15.4 字段表</a>和<a href="https://onlinedocs.microchip.com/oxy/GUID-4B3D771E-5647-4191-AD45-C897B0D23071-en-US-3/GUID-5A6CBE5B-589F-4819-9C8E-FB38C636D8D8.html">自动应答的序号处理</a>可以对照着看。</p><h2 id="把两台电脑的钟对上"><a href="#把两台电脑的钟对上" class="headerlink" title="把两台电脑的钟对上"></a>把两台电脑的钟对上</h2><p>清掉过滤器，找目标事件前后两边都录到的帧。对照源地址、目的地址、序号和帧内容，前面一组是 A1 和 B1，后面一组是 A5 和 B7。把时间显示格式切到带日期的绝对时间，两组都能看到 B 比 A 快 137 毫秒。</p><p>想直接看看原始时间戳，也可以在下载目录运行下面的命令，把文件名换成 <code>observer-b.pcapng</code> 再跑一遍。</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">tshark -r observer-a.pcapng -T fields \</span><br><span class="line">  -e frame.number -e frame.time_epoch -e frame.time_relative \</span><br><span class="line">  -e wpan.src16 -e wpan.seq_no -e wpan.frame_type</span><br></pre></td></tr></table></figure><p>这两份练习包恰好从同一帧开始，直接看 <code>frame.time_relative</code> 就能抵消时差。实际抓包往往一台先启动，我会在两边选中同一条公共帧，分别<a href="https://www.wireshark.org/docs/wsug_html_chunked/ChWorkTimeFormatsSection.html">设为时间参考</a>，再检查末尾另一组公共帧还能不能对齐。如果前后偏移变了，缩小到事件附近重新找参考。两份记录根本没有重叠时段，就没法拿来判断谁漏了同一次发送。</p><h2 id="B-录到的是哪一次"><a href="#B-录到的是哪一次" class="headerlink" title="B 录到的是哪一次"></a>B 录到的是哪一次</h2><p>下表从第一组公共帧算起。时间已经对齐，空格用“未见”标出。</p><table><thead><tr><th>相对时间</th><th>A</th><th>B</th></tr></thead><tbody><tr><td>0.250 秒</td><td>未见</td><td>第 3 帧，另一台设备也用了 41</td></tr><tr><td>1.000 秒</td><td>第 3 帧，目标上报</td><td>未见</td></tr><tr><td>1.006 秒</td><td>第 4 帧，同样的上报</td><td>第 5 帧，目标上报</td></tr><tr><td>1.007472 秒</td><td>未见</td><td>第 6 帧，ACK 41</td></tr></tbody></table><p>比较 A3 和 A4，MAC 序号都是 41，帧内容相同，间隔 6 毫秒。再点开其中一帧，Info 栏里的 <code>Seq: 82</code> 是 ZCL 事务序号。找 MAC ACK 时要用协议树里 <code>IEEE 802.15.4 → Sequence Number</code> 的 <strong>41</strong>。</p><p>B5 和 A4 的时刻、帧内容都对得上。B5 请求了确认，紧随其后的 B6 类型是 ACK，序号也匹配。这两个显示过滤器可以分别用来检查数据帧和确认帧。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">wpan.ack_request == 1 &amp;&amp; wpan.seq_no == 41</span><br><span class="line">wpan.frame_type == 2 &amp;&amp; wpan.seq_no == 41</span><br></pre></td></tr></table></figure><p>写进排查记录时，我会把两次发送分开。</p><blockquote><p>第一次发送在 A 可见，两处均未捕获匹配 ACK。第二次发送在 A、B 两处都可见，B 记录到与它匹配的 ACK。</p></blockquote><p>这几行里还缺两件事。第一次发送后，对端究竟有没有回 ACK？第二次的 ACK，发送端自己有没有收到？前一个问题要补接收端记录，后一个要看发送端的发送确认和重试结果。至于网关界面为什么没变，还得继续查网关应用收到的内容。</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 问题排查 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> Zigbee </tag>
+            
+            <tag> Wireshark </tag>
+            
+            <tag> 抓包 </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>迟到的 ACK，怎么把下一次按键的重试停了？</title>
+      <link href="/posts/firmware-late-ack-retry/"/>
+      <url>/posts/firmware-late-ack-retry/</url>
+      
+        <content type="html"><![CDATA[<p>接收函数里明明写了“序号不匹配就返回”，旧回包怎么还会影响下一次按键？</p><p>我在看重试逻辑时，习惯把这行判断上面的代码也扫一遍。要是那里有一句“停止当前定时器”，就值得把两次按键连起来跑一次。旧回包虽然被丢掉了，刚才停掉的定时器却没人恢复。</p><span id="more"></span><p>这里的 ACK 指应用协议里带事务号的确认。它和<a href="/posts/zigbee-two-sniffers-mac-ack/">抓包器里看到的 MAC ACK</a>属于不同层。下面用单个等待位置、一个重试定时器和两次按键做最小回放，时间和编号都是为演示设的。</p><h2 id="只丢-A-的回包，问题反而不出现"><a href="#只丢-A-的回包，问题反而不出现" class="headerlink" title="只丢 A 的回包，问题反而不出现"></a>只丢 A 的回包，问题反而不出现</h2><p>假设 A 用事务号 17，B 用 18。A 等到超时，已经用完重试次数。B 第一次发送后也暂时收不到回包，正常情况下它还有一次重试机会。</p><table><thead><tr><th>时间</th><th>事件</th><th>发送端此时应该做什么</th></tr></thead><tbody><tr><td>0 ms</td><td>按下 A，发出 17</td><td>等 17</td></tr><tr><td>100 ms</td><td>A 最终超时</td><td>结束 17</td></tr><tr><td>110 ms</td><td>按下 B，发出 18</td><td>等 18，安排 210 ms 重试</td></tr><tr><td>130 ms</td><td>17 的确认迟到</td><td>保留 18 和它的定时器</td></tr><tr><td>210 ms</td><td>18 仍未确认</td><td>重发 18</td></tr></tbody></table><p>把 130 ms 那行删掉，错误实现也能正常重试。只测“回包及时”和“回包永远不来”都会漏掉这个窗口。要让问题露出来，还得让 B 的确认晚到一点，否则 B 在 210 ms 前已经正常完成了。</p><h2 id="在电脑上回放这五步"><a href="#在电脑上回放这五步" class="headerlink" title="在电脑上回放这五步"></a>在电脑上回放这五步</h2><p>把下面代码存为 <code>retry.py</code>，运行 <code>python3 retry.py</code>。这里直接推进事件顺序，无须真的等 210 毫秒。</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><span class="line"><span class="string">&quot;&quot;&quot;回放 A 已超时、B 正在等待时收到的确认，打印 B 是否重发。&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">replay</span>(<span class="params">acks: <span class="built_in">list</span>[<span class="built_in">int</span>], *, cancel_first: <span class="built_in">bool</span></span>) -&gt; <span class="built_in">list</span>[<span class="built_in">int</span>]:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;按顺序注入 B 到期前的确认，返回发出的事务号，含首次发送。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    每次调用从头开始。只模拟同一连接、同类成功确认和 B 的一次重试。</span></span><br><span class="line"><span class="string">    cancel_first 为真时重现先停定时器的错误。</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    sent = [<span class="number">17</span>]  <span class="comment"># A 已发出并最终超时，等待位置可供 B 使用。</span></span><br><span class="line">    pending: <span class="built_in">int</span> | <span class="literal">None</span> = <span class="number">18</span></span><br><span class="line">    sent.append(pending)</span><br><span class="line">    armed = <span class="literal">True</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">for</span> seq <span class="keyword">in</span> acks:</span><br><span class="line">        <span class="keyword">if</span> cancel_first:</span><br><span class="line">            armed = <span class="literal">False</span></span><br><span class="line">        <span class="keyword">if</span> seq != pending:</span><br><span class="line">            <span class="keyword">continue</span></span><br><span class="line">        armed = <span class="literal">False</span></span><br><span class="line">        pending = <span class="literal">None</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> armed <span class="keyword">and</span> pending <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br><span class="line">        sent.append(pending)</span><br><span class="line">    <span class="keyword">return</span> sent</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> replies <span class="keyword">in</span> ([], [<span class="number">17</span>], [<span class="number">18</span>], [<span class="number">17</span>, <span class="number">18</span>], [<span class="number">18</span>, <span class="number">18</span>]):</span><br><span class="line">    wrong = replay(replies, cancel_first=<span class="literal">True</span>)</span><br><span class="line">    fixed = replay(replies, cancel_first=<span class="literal">False</span>)</span><br><span class="line">    <span class="built_in">print</span>(replies, wrong, fixed)</span><br></pre></td></tr></table></figure><p>每行左边是 B 发出后收到的确认，中间是先停定时器的发送记录，右边是先核对事务号的发送记录。用 Python 3.10 或更高版本运行。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">[]       [17, 18, 18] [17, 18, 18]</span><br><span class="line">[17]     [17, 18]     [17, 18, 18]</span><br><span class="line">[18]     [17, 18]     [17, 18]</span><br><span class="line">[17, 18] [17, 18]     [17, 18]</span><br><span class="line">[18, 18] [17, 18]     [17, 18]</span><br></pre></td></tr></table></figure><p>第二行最有用。旧实现还记得 <code>pending = 18</code>，但 <code>armed</code> 已经变成了假。查“当前等谁”看不出异常，必须连同“下次什么时候重试”一起看。第四行也值得留着，B 自己的确认稍后到了，两种实现最终发出的包一样多，单看包数又分不出来了。</p><h2 id="回到固件里，先查谁有权取消"><a href="#回到固件里，先查谁有权取消" class="headerlink" title="回到固件里，先查谁有权取消"></a>回到固件里，先查谁有权取消</h2><p>例子里把处理顺序换过来就能通过。实际协议还要先认清回包类型。比如按键上报和版本查询共用一个等待位置，旧的按键确认碰上新查询，即使序号恰好相同，也不能让它结束查询。收到失败响应后要重试还是直接报错，则由这类请求的规则决定。</p><p>我会在接收回调里先完成长度、消息类型、事务号和当前连接的检查。确认属于当前请求以后，才允许它改变等待状态和定时器。若接收和超时可能并发，检查与修改之间也不能让另一个请求换进来。</p><p>还有一个方向容易漏掉。定时器到期事件可能已经排进队列，取消操作来不及撤回。给每次新请求一个本地代次，安排超时回调时保留那一代的值。回调执行时发现等待位置已经换代，就直接退出。这个办法能识别本地的旧回调。如果线上回包只有一个会回绕的短序号，本地代次也无从辨认两份内容相同的回包，仍需考虑编号复用间隔和连接边界。</p><h2 id="给下一轮复现留一行日志"><a href="#给下一轮复现留一行日志" class="headerlink" title="给下一轮复现留一行日志"></a>给下一轮复现留一行日志</h2><p>在<a href="/posts/debugging-with-an-evidence-chain/">异步事件时间线</a>里，我会把下面这行放在处理完确认之后。时间用单调时钟，截止时间沿用发送 B 时的值。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">t=130 rx=17 waiting=18 action=ignore timer=armed deadline=210</span><br></pre></td></tr></table></figure><p>复测时把 B 换成一次查询，再把 A 的回包挪到 B 发出前和 B 已完成后。未匹配的回包到来前后，当前事务、剩余重试次数和原截止时间都应保持不变。只检查定时器“还开着”也不够，重新启动它可能悄悄把 210 ms 推迟到了 230 ms。</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 问题排查 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> 调试 </tag>
+            
+            <tag> 固件 </tag>
+            
+            <tag> Python </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>改了 HTTPS_PROXY，curl 为什么还在连旧端口？</title>
+      <link href="/posts/curl-proxy-environment-case/"/>
+      <url>/posts/curl-proxy-environment-case/</url>
+      
+        <content type="html"><![CDATA[<p>终端里看了一眼 <code>HTTPS_PROXY</code>，端口是新的。代理程序也在新端口监听。紧接着跑 curl，报错里写的却是旧端口。</p><p>这一次，两个端口都能在同一个终端里找到。大写的 <code>HTTPS_PROXY</code> 已经改过，小写的 <code>https_proxy</code> 还留着旧值。把小写变量只改给下一条命令，原来失败的请求就通了。</p><span id="more"></span><h2 id="用两次连接失败验证"><a href="#用两次连接失败验证" class="headerlink" title="用两次连接失败验证"></a>用两次连接失败验证</h2><p>在 Linux 上找两个没有服务监听的本地端口，下面假设是 18080 和 18081。两条命令使用独立的环境，不会改动当前终端的代理设置，也不用真的启动一个代理。目标地址用保留的 <code>.invalid</code> 域名。</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">env</span> -i PATH=<span class="string">&quot;<span class="variable">$PATH</span>&quot;</span> \</span><br><span class="line">  https_proxy=http://127.0.0.1:18080 \</span><br><span class="line">  HTTPS_PROXY=http://127.0.0.1:18081 \</span><br><span class="line">  curl -q -sS --max-time 2 -o /dev/null https://example.invalid/</span><br></pre></td></tr></table></figure><p>再来一次，只去掉小写的那一行。</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">env</span> -i PATH=<span class="string">&quot;<span class="variable">$PATH</span>&quot;</span> \</span><br><span class="line">  HTTPS_PROXY=http://127.0.0.1:18081 \</span><br><span class="line">  curl -q -sS --max-time 2 -o /dev/null https://example.invalid/</span><br></pre></td></tr></table></figure><p>我用 curl 8.5.0 跑了这两条命令。第一次报连接 <code>127.0.0.1</code> 的 <strong>18080</strong> 失败，第二次报 <strong>18081</strong> 失败。两次退出码都是 7。只看“成功还是失败”，这次实验就白做了。</p><p><code>env -i</code> 让命令从空环境起步，只补回寻找程序需要的 <code>PATH</code> 和试验变量。<code>-q</code> 放在 curl 的第一个参数位置，跳过默认配置文件。这样可以排除已有的 <code>NO_PROXY</code>、<code>ALL_PROXY</code> 和用户配置干扰。</p><h2 id="HTTPS-PROXY-和-http-proxy-有个不对称的地方"><a href="#HTTPS-PROXY-和-http-proxy-有个不对称的地方" class="headerlink" title="HTTPS_PROXY 和 http_proxy 有个不对称的地方"></a>HTTPS_PROXY 和 http_proxy 有个不对称的地方</h2><p><a href="https://curl.se/docs/manpage.html#ENVIRONMENT">curl 手册的环境变量说明</a>给出了优先级。在这里的 Linux 环境下，同时存在两种写法且值都非空时，小写优先。访问 <code>http://</code> 目标时还有个例外，curl 只认小写的 <code>http_proxy</code>。</p><table><thead><tr><th>访问的目标</th><th>curl 查找的协议专用变量</th></tr></thead><tbody><tr><td><code>https://example.com</code></td><td>先 <code>https_proxy</code>，再 <code>HTTPS_PROXY</code></td></tr><tr><td><code>http://example.com</code></td><td><code>http_proxy</code></td></tr></tbody></table><p>变量名由<strong>目标网址</strong>的协议决定。例子里 <code>https_proxy</code> 的值以 <code>http://</code> 开头，描述的是到代理这一段怎么连。协议专用变量都没有配置时，还有 <code>ALL_PROXY</code> 这样的后备项。目标如果命中了 <code>NO_PROXY</code> 的排除列表，又可能根本不走代理。<a href="https://everything.curl.dev/usingcurl/proxies/env.html">everything curl 对这些变量的说明</a></p><h2 id="在出错的终端里查，不把凭据一起打出来"><a href="#在出错的终端里查，不把凭据一起打出来" class="headerlink" title="在出错的终端里查，不把凭据一起打出来"></a>在出错的终端里查，不把凭据一起打出来</h2><p>我以前会直接打印整个环境。代理地址里如果带了用户名和密码，贴一张终端截图就可能全发出去了。现在只看几个变量有没有导出、端口是否一致。下面这段 Python 读取子进程能继承的环境，省略地址、用户信息和绕过列表的内容。</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">python3 - &lt;&lt;<span class="string">&#x27;PY&#x27;</span></span><br><span class="line"><span class="string">&quot;&quot;</span><span class="string">&quot;只输出代理变量的状态和显式端口，不打印原始值。&quot;</span><span class="string">&quot;&quot;</span></span><br><span class="line">import os</span><br><span class="line">from urllib.parse import urlsplit</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> name <span class="keyword">in</span> (<span class="string">&quot;https_proxy&quot;</span>, <span class="string">&quot;HTTPS_PROXY&quot;</span>, <span class="string">&quot;http_proxy&quot;</span>, <span class="string">&quot;HTTP_PROXY&quot;</span>,</span><br><span class="line">             <span class="string">&quot;all_proxy&quot;</span>, <span class="string">&quot;ALL_PROXY&quot;</span>, <span class="string">&quot;no_proxy&quot;</span>, <span class="string">&quot;NO_PROXY&quot;</span>):</span><br><span class="line">    value = os.getenv(name)</span><br><span class="line">    <span class="keyword">if</span> not value:</span><br><span class="line">        <span class="built_in">print</span>(name, <span class="string">&quot;未设置&quot;</span> <span class="keyword">if</span> value is None <span class="keyword">else</span> <span class="string">&quot;空值&quot;</span>)</span><br><span class="line">    <span class="keyword">elif</span> name.lower() == <span class="string">&quot;no_proxy&quot;</span>:</span><br><span class="line">        <span class="built_in">print</span>(name, <span class="string">&quot;已设置&quot;</span>)</span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        try:</span><br><span class="line">            url = value <span class="keyword">if</span> <span class="string">&quot;://&quot;</span> <span class="keyword">in</span> value <span class="keyword">else</span> <span class="string">&quot;//&quot;</span> + value</span><br><span class="line">            port = urlsplit(url).port</span><br><span class="line">            <span class="built_in">print</span>(name, port <span class="keyword">if</span> port is not None <span class="keyword">else</span> <span class="string">&quot;未写端口&quot;</span>)</span><br><span class="line">        except ValueError:</span><br><span class="line">            <span class="built_in">print</span>(name, <span class="string">&quot;格式需要检查&quot;</span>)</span><br><span class="line">PY</span><br></pre></td></tr></table></figure><p>如果已经确认大写变量里的代理是要用的那个，可以把小写值临时对齐，目标换成自己平时访问的地址。这条命令只影响这一次调用。</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">https_proxy=<span class="string">&quot;<span class="variable">$&#123;HTTPS_PROXY:?请先确认大写代理变量&#125;</span>&quot;</span> \</span><br><span class="line">  curl -q -sS --max-time 10 -o /dev/null -w <span class="string">&#x27;%&#123;http_code&#125;\n&#x27;</span> https://example.com/</span><br></pre></td></tr></table></figure><p>拿到 HTTP 响应后，先确认目标没有被 <code>NO_PROXY</code> 排除，再对照代理端的连接记录。状态码本身无法证明走了哪条路径，也不能替业务登录做验收。</p><h2 id="新窗口好了，原来的任务为什么还不行"><a href="#新窗口好了，原来的任务为什么还不行" class="headerlink" title="新窗口好了，原来的任务为什么还不行"></a>新窗口好了，原来的任务为什么还不行</h2><p>我这次碰到过两份旧值。一份在 Bash 启动脚本靠前的位置，后面又有新赋值覆盖它。另一份已经被运行中的开发工具保存下来。新开一个登录终端看起来一切正常，从旧工具启动的任务却还能复现。</p><p><a href="https://man7.org/linux/man-pages/man1/bash.1.html">Bash 执行外部命令时会传递已导出的环境</a>。在一个新终端里执行 <code>export</code>，改不到旁边那个已经运行的进程。不同启动方式读的初始化文件也可能不同。</p><p>我会先在报错的任务入口跑一遍端口检查，再去新终端跑一遍。两边不同，就沿着启动它的终端、编辑器或任务服务往上查。修正旧赋值以后，让对应的启动进程重新加载环境，再从原入口重试。只有原来那条命令也用了新端口，这个问题才算查完。</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 问题排查 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> Linux </tag>
+            
+            <tag> curl </tag>
+            
+            <tag> Bash </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
       <title>用 Wireshark 分析 Zigbee 开关命令与属性上报</title>
       <link href="/posts/wireshark-zigbee-report-capture-guide/"/>
       <url>/posts/wireshark-zigbee-report-capture-guide/</url>
@@ -136,13 +310,13 @@
       
         <tags>
             
+            <tag> Python </tag>
+            
             <tag> Home Assistant </tag>
             
             <tag> ZHA </tag>
             
             <tag> Zigbee </tag>
-            
-            <tag> Python </tag>
             
         </tags>
       
@@ -171,9 +345,9 @@
             
             <tag> Thread </tag>
             
-            <tag> Apple Home </tag>
-            
             <tag> BLE </tag>
+            
+            <tag> Apple Home </tag>
             
             <tag> 日志 </tag>
             
@@ -410,11 +584,11 @@
       
         <tags>
             
+            <tag> Matter </tag>
+            
             <tag> Telink </tag>
             
             <tag> Zephyr </tag>
-            
-            <tag> Matter </tag>
             
             <tag> 固件构建 </tag>
             
@@ -606,13 +780,13 @@
       
         <tags>
             
+            <tag> Python </tag>
+            
             <tag> Home Assistant </tag>
             
             <tag> ZHA </tag>
             
             <tag> Zigbee </tag>
-            
-            <tag> Python </tag>
             
         </tags>
       
@@ -639,9 +813,9 @@
             
             <tag> Zigbee </tag>
             
-            <tag> Zigbee2MQTT </tag>
-            
             <tag> JavaScript </tag>
+            
+            <tag> Zigbee2MQTT </tag>
             
             <tag> MQTT </tag>
             
@@ -1195,11 +1369,11 @@
       
         <tags>
             
+            <tag> Matter </tag>
+            
             <tag> Telink </tag>
             
             <tag> Zephyr </tag>
-            
-            <tag> Matter </tag>
             
             <tag> west </tag>
             
@@ -1288,13 +1462,13 @@
       
         <tags>
             
+            <tag> Matter </tag>
+            
             <tag> AI </tag>
             
             <tag> Telink </tag>
             
             <tag> Zephyr </tag>
-            
-            <tag> Matter </tag>
             
             <tag> 串口调试 </tag>
             
@@ -1430,29 +1604,7 @@
       <link href="/about/index.html"/>
       <url>/about/index.html</url>
       
-        <content type="html"><![CDATA[<div class="profile-lead">  <p class="profile-eyebrow">EMBEDDED FIRMWARE ENGINEER</p>  <p>我是一名常驻深圳的嵌入式固件开发者，拥有 4 年智能家居与新能源设备开发经验，关注低功耗设备、无线连接协议和可靠工程交付。</p></div><div class="fact-grid">  <div class="fact-card"><span>所在地</span><strong>深圳</strong></div>  <div class="fact-card"><span>年龄 / 性别</span><strong>25 岁 / 男</strong></div>  <div class="fact-card"><span>学历</span><strong>本科 · 物联网工程</strong></div>  <div class="fact-card"><span>经验方向</span><strong>固件 · 无线连接</strong></div></div><h2 id="我如何工作"><a href="#我如何工作" class="headerlink" title="我如何工作"></a>我如何工作</h2><p>我喜欢把复杂问题拆开：先确认系统处于哪个阶段，再用代码、日志、抓包和构建结果建立证据链。比起快速给出一个听起来合理的答案，我更在意结论是否能够复现、验证和复用。</p><p>工作内容覆盖需求分析、驱动与应用开发、低功耗设计、无线协议接入、升级链路、软硬件联调、问题诊断、量产支持和工程文档。我也参与新人带教与团队技术协作。</p><h2 id="技术栈"><a href="#技术栈" class="headerlink" title="技术栈"></a>技术栈</h2><div class="skill-cloud">  <span>C</span><span>FreeRTOS</span><span>Zephyr</span><span>Linux</span>  <span>Matter</span><span>Thread</span><span>Zigbee</span><span>BLE</span>  <span>Wi-Fi</span><span>MQTT</span><span>LVGL</span><span>MCUboot</span>  <span>Git</span><span>CMake</span><span>Python</span><span>Qt</span></div><p>常用芯片平台包括 Telink TL3238x、TLSR8656、TLSR9218 &#x2F; TLSR9518、Realtek RTL8722W、Synwit SWM341、STM32、ESP32 &#x2F; ESP8266 和 Nuvoton MCU。</p><h2 id="教育经历"><a href="#教育经历" class="headerlink" title="教育经历"></a>教育经历</h2><p><strong>广州软件学院 · 物联网工程 · 本科</strong></p><p>2018 - 2022</p><h2 id="联系方式"><a href="#联系方式" class="headerlink" title="联系方式"></a>联系方式</h2><ul><li>邮箱：<a href="mailto:&#x32;&#x33;&#55;&#x37;&#57;&#49;&#57;&#52;&#x39;&#x40;&#x71;&#113;&#46;&#99;&#x6f;&#x6d;">237791949@qq.com</a></li><li>GitHub：<a href="https://github.com/Oniums">github.com&#x2F;Oniums</a></li></ul><blockquote><p>这个站点只展示适合公开的经历与技术总结。涉及具体项目时，会移除公司身份、产品型号、内部流程、设备身份数据和安全材料。</p></blockquote>]]></content>
-      
-    </entry>
-    
-    
-    
-    <entry>
-      <title>Debug Diary</title>
-      <link href="/debug/index.html"/>
-      <url>/debug/index.html</url>
-      
-        <content type="html"><![CDATA[<div class="lab-page-lead"><p class="lab-eyebrow">DEBUG DIARY</p><h1>不要只记录“修好了”。</h1><p>调试记录的价值在于保留思考路径：什么现象支持了什么假设，又是什么证据让它被推翻。</p></div><div class="lab-record-grid">  <a class="lab-record-card" href="/debug/dbg-001/"><span class="lab-record-id">DBG-001 · 方法记录</span><h2>从日志到协议阶段</h2><p>建立现象、阶段、证据和结论之间的排障链路。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-002/"><span class="lab-record-id">DBG-002 · 已验证方法</span><h2>Zephyr 构建仍引用旧 SDK</h2><p>从第一条真实错误定位到构建缓存和 CMake 配置快照。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-003/"><span class="lab-record-id">DBG-003 · 方法记录</span><h2>GPIO 快速跳变与 ISR 延后处理</h2><p>区分中断响应、去抖和后续业务处理的职责边界。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-004/"><span class="lab-record-id">DBG-004 · 已验证经验</span><h2>Parent Loss、Leave 与 Rejoin</h2><p>区分休眠终端父节点丢失、远程 Leave 和恢复出厂。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-005/"><span class="lab-record-id">DBG-005 · 已验证方法</span><h2>有 MAC ACK 但没有 ZCL Response</h2><p>从链路层确认推进到 APS Endpoint 和 ZCL 分发。</p><span class="lab-card-link">查看调试记录 →</span></a></div>]]></content>
-      
-    </entry>
-    
-    
-    
-    <entry>
-      <title>分类</title>
-      <link href="/categories/index.html"/>
-      <url>/categories/index.html</url>
-      
-        <content type="html"><![CDATA[]]></content>
+        <content type="html"><![CDATA[<div class="profile-lead">  <p class="profile-eyebrow">EMBEDDED FIRMWARE ENGINEER</p>  <p>我是一名常驻深圳的嵌入式固件开发者，拥有 4 年智能家居与新能源设备开发经验，关注低功耗设备、无线连接协议和可靠工程交付。</p></div><div class="fact-grid">  <div class="fact-card"><span>所在地</span><strong>深圳</strong></div>  <div class="fact-card"><span>年龄 / 性别</span><strong>25 岁 / 男</strong></div>  <div class="fact-card"><span>学历</span><strong>本科 · 物联网工程</strong></div>  <div class="fact-card"><span>经验方向</span><strong>固件 · 无线连接</strong></div></div><h2 id="我如何工作"><a href="#我如何工作" class="headerlink" title="我如何工作"></a>我如何工作</h2><p>我喜欢把复杂问题拆开：先确认系统处于哪个阶段，再用代码、日志、抓包和构建结果建立证据链。比起快速给出一个听起来合理的答案，我更在意结论是否能够复现、验证和复用。</p><p>工作内容覆盖需求分析、驱动与应用开发、低功耗设计、无线协议接入、升级链路、软硬件联调、问题诊断、量产支持和工程文档。我也参与新人带教与团队技术协作。</p><h2 id="技术栈"><a href="#技术栈" class="headerlink" title="技术栈"></a>技术栈</h2><div class="skill-cloud">  <span>C</span><span>FreeRTOS</span><span>Zephyr</span><span>Linux</span>  <span>Matter</span><span>Thread</span><span>Zigbee</span><span>BLE</span>  <span>Wi-Fi</span><span>MQTT</span><span>LVGL</span><span>MCUboot</span>  <span>Git</span><span>CMake</span><span>Python</span><span>Qt</span></div><p>常用芯片平台包括 Telink TL3238x、TLSR8656、TLSR9218 &#x2F; TLSR9518、Realtek RTL8722W、Synwit SWM341、STM32、ESP32 &#x2F; ESP8266 和 Nuvoton MCU。</p><h2 id="教育经历"><a href="#教育经历" class="headerlink" title="教育经历"></a>教育经历</h2><p><strong>广州软件学院 · 物联网工程 · 本科</strong></p><p>2018 - 2022</p><h2 id="联系方式"><a href="#联系方式" class="headerlink" title="联系方式"></a>联系方式</h2><ul><li>邮箱：<a href="mailto:&#x32;&#x33;&#x37;&#x37;&#x39;&#49;&#57;&#x34;&#57;&#64;&#x71;&#x71;&#46;&#99;&#111;&#109;">237791949@qq.com</a></li><li>GitHub：<a href="https://github.com/Oniums">github.com&#x2F;Oniums</a></li></ul><blockquote><p>这个站点只展示适合公开的经历与技术总结。涉及具体项目时，会移除公司身份、产品型号、内部流程、设备身份数据和安全材料。</p></blockquote>]]></content>
       
     </entry>
     
@@ -1481,6 +1633,39 @@
     
     
     <entry>
+      <title>分类</title>
+      <link href="/categories/index.html"/>
+      <url>/categories/index.html</url>
+      
+        <content type="html"><![CDATA[]]></content>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>Debug Diary</title>
+      <link href="/debug/index.html"/>
+      <url>/debug/index.html</url>
+      
+        <content type="html"><![CDATA[<div class="lab-page-lead"><p class="lab-eyebrow">DEBUG DIARY</p><h1>不要只记录“修好了”。</h1><p>调试记录的价值在于保留思考路径：什么现象支持了什么假设，又是什么证据让它被推翻。</p></div><div class="lab-record-grid">  <a class="lab-record-card" href="/debug/dbg-001/"><span class="lab-record-id">DBG-001 · 方法记录</span><h2>从日志到协议阶段</h2><p>建立现象、阶段、证据和结论之间的排障链路。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-002/"><span class="lab-record-id">DBG-002 · 已验证方法</span><h2>Zephyr 构建仍引用旧 SDK</h2><p>从第一条真实错误定位到构建缓存和 CMake 配置快照。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-003/"><span class="lab-record-id">DBG-003 · 方法记录</span><h2>GPIO 快速跳变与 ISR 延后处理</h2><p>区分中断响应、去抖和后续业务处理的职责边界。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-004/"><span class="lab-record-id">DBG-004 · 已验证经验</span><h2>Parent Loss、Leave 与 Rejoin</h2><p>区分休眠终端父节点丢失、远程 Leave 和恢复出厂。</p><span class="lab-card-link">查看调试记录 →</span></a>  <a class="lab-record-card" href="/debug/dbg-005/"><span class="lab-record-id">DBG-005 · 已验证方法</span><h2>有 MAC ACK 但没有 ZCL Response</h2><p>从链路层确认推进到 APS Endpoint 和 ZCL 分发。</p><span class="lab-card-link">查看调试记录 →</span></a></div>]]></content>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>Experiments</title>
+      <link href="/experiments/index.html"/>
+      <url>/experiments/index.html</url>
+      
+        <content type="html"><![CDATA[<div class="lab-page-lead"><p class="lab-eyebrow">EXPERIMENT LOG</p><h1>让结论带着数据回来。</h1><p>实验记录不只写最终结果，还要保留目的、假设、环境、参数、数据和限制。</p></div><div class="lab-record-grid">  <a class="lab-record-card" href="/experiments/exp-001/"><span class="lab-record-id">EXP-001 · 设计记录</span><h2>环境光单次采样与低功耗取舍</h2><p>从 IRQ、单次采样和唤醒窗口观察传感器功能与功耗之间的取舍。</p><span class="lab-card-link">查看实验记录 →</span></a>  <a class="lab-record-card" href="/experiments/exp-002/"><span class="lab-record-id">EXP-002 · 方法记录</span><h2>多镜像构建类型配对</h2><p>验证 Debug / Release 变体配对以及最终合并字节的一致性。</p><span class="lab-card-link">查看实验记录 →</span></a>  <a class="lab-record-card" href="/experiments/exp-004/"><span class="lab-record-id">EXP-004 · 设计记录</span><h2>Poll Interval 与设备可达性</h2><p>把静态配置、运行时状态、电流波形和应用响应放进同一条证据链。</p><span class="lab-card-link">查看实验记录 →</span></a>  <a class="lab-record-card" href="/posts/wireshark-thread-packet-capture/"><span class="lab-record-id">EXP-003 · 候选</span><h2>Thread 抓包协议阶段时间线</h2><p>把无线信道上的帧推进到 MLE、Attach 和网络可达性的阶段判断。</p><span class="lab-card-link">查看基础记录 →</span></a></div><blockquote><p>这里的“候选”表示已有公开文章入口，后续会补充结构化实验参数和数据，不代表所有文章已经是完整实验报告。</p></blockquote>]]></content>
+      
+    </entry>
+    
+    
+    
+    <entry>
       <title>工作经历</title>
       <link href="/experience/index.html"/>
       <url>/experience/index.html</url>
@@ -1503,11 +1688,11 @@
     
     
     <entry>
-      <title>Experiments</title>
-      <link href="/experiments/index.html"/>
-      <url>/experiments/index.html</url>
+      <title></title>
+      <link href="/js/comment-support.js"/>
+      <url>/js/comment-support.js</url>
       
-        <content type="html"><![CDATA[<div class="lab-page-lead"><p class="lab-eyebrow">EXPERIMENT LOG</p><h1>让结论带着数据回来。</h1><p>实验记录不只写最终结果，还要保留目的、假设、环境、参数、数据和限制。</p></div><div class="lab-record-grid">  <a class="lab-record-card" href="/experiments/exp-001/"><span class="lab-record-id">EXP-001 · 设计记录</span><h2>环境光单次采样与低功耗取舍</h2><p>从 IRQ、单次采样和唤醒窗口观察传感器功能与功耗之间的取舍。</p><span class="lab-card-link">查看实验记录 →</span></a>  <a class="lab-record-card" href="/experiments/exp-002/"><span class="lab-record-id">EXP-002 · 方法记录</span><h2>多镜像构建类型配对</h2><p>验证 Debug / Release 变体配对以及最终合并字节的一致性。</p><span class="lab-card-link">查看实验记录 →</span></a>  <a class="lab-record-card" href="/experiments/exp-004/"><span class="lab-record-id">EXP-004 · 设计记录</span><h2>Poll Interval 与设备可达性</h2><p>把静态配置、运行时状态、电流波形和应用响应放进同一条证据链。</p><span class="lab-card-link">查看实验记录 →</span></a>  <a class="lab-record-card" href="/posts/wireshark-thread-packet-capture/"><span class="lab-record-id">EXP-003 · 候选</span><h2>Thread 抓包协议阶段时间线</h2><p>把无线信道上的帧推进到 MLE、Attach 和网络可达性的阶段判断。</p><span class="lab-card-link">查看基础记录 →</span></a></div><blockquote><p>这里的“候选”表示已有公开文章入口，后续会补充结构化实验参数和数据，不代表所有文章已经是完整实验报告。</p></blockquote>]]></content>
+        <content type="html"><![CDATA[(() => {  const reload = () => {    const wrap = document.getElementById('giscus-wrap');    const iframe = wrap?.querySelector('iframe');    if (!iframe) { wrap?.scrollIntoView({ block: 'center' }); return; }    document.getElementById('comment-service-status')?.remove();    wrap.hidden = false; iframe.src = iframe.src;  };  document.addEventListener('click', event => { if (event.target.closest('#comment-reload')) reload(); });  // 接收 giscus 官方错误事件；不读取或替换跨域 iframe 内的身份信息。  window.addEventListener('message', event => {    if (event.origin !== 'https://giscus.app') return;    const wrap = document.getElementById('giscus-wrap');    const iframe = wrap?.querySelector('iframe');    if (!iframe || event.source !== iframe.contentWindow) return;    const discussionURL = event.data?.giscus?.discussion?.url;    if (typeof discussionURL === 'string') {      try {        const url = new URL(discussionURL);        if (url.origin === 'https://github.com' && /^\/Oniums\/Oniums\.github\.io\/discussions\/\d+\/?$/i.test(url.pathname) && !url.username && !url.password) {          const link = document.getElementById('comment-manage');          if (link) link.href = url.origin + url.pathname;        }      } catch { /* 忽略无效元数据，保留当前文章的讨论搜索入口。 */ }    }    const error = event.data?.giscus?.error;    if (typeof error !== 'string' || error.includes('Discussion not found')) return;    wrap.hidden = true;    let note = document.getElementById('comment-service-status');    if (!note) {      note = document.createElement('p'); note.id = 'comment-service-status'; note.setAttribute('role', 'status');      note.textContent = '评论服务暂时不可用，可先通过上方链接前往 GitHub 讨论区。';      const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = '重新加载评论';      retry.addEventListener('click', reload);      note.append(' ', retry); wrap.parentElement.append(note);    }  });})();]]></content>
       
     </entry>
     
@@ -1519,17 +1704,6 @@
       <url>/journey/index.html</url>
       
         <content type="html"><![CDATA[<div class="lab-page-lead"><p class="lab-eyebrow">LEARNING JOURNEY</p><h1>把成长变成可以回看的路线。</h1><p>这不是按天打卡，而是记录从概念模型到可验证工程能力的阶段变化。</p></div><div class="journey-timeline">  <article><span>01</span><div><h2>协议基础</h2><p>建立 Matter、Thread 与 ZigBee 的分层、角色和安全边界。</p><b>进行中</b></div></article>  <article><span>02</span><div><h2>工程实践</h2><p>把构建、入网、低功耗、数据模型和升级问题放进真实设备流程。</p><b>进行中</b></div></article>  <article><span>03</span><div><h2>证据化调试</h2><p>用代码、日志、抓包和构建产物确认协议阶段，而不是依赖直觉。</p><b>进行中</b></div></article>  <article><span>04</span><div><h2>源码与长期积累</h2><p>沿调用链阅读系统，并把实验、失败和修复过程变成可复用知识。</p><b>计划中</b></div></article></div>]]></content>
-      
-    </entry>
-    
-    
-    
-    <entry>
-      <title></title>
-      <link href="/js/comment-support.js"/>
-      <url>/js/comment-support.js</url>
-      
-        <content type="html"><![CDATA[(() => {  const reload = () => {    const wrap = document.getElementById('giscus-wrap');    const iframe = wrap?.querySelector('iframe');    if (!iframe) { wrap?.scrollIntoView({ block: 'center' }); return; }    document.getElementById('comment-service-status')?.remove();    wrap.hidden = false; iframe.src = iframe.src;  };  document.addEventListener('click', event => { if (event.target.closest('#comment-reload')) reload(); });  // 接收 giscus 官方错误事件；不读取或替换跨域 iframe 内的身份信息。  window.addEventListener('message', event => {    if (event.origin !== 'https://giscus.app') return;    const wrap = document.getElementById('giscus-wrap');    const iframe = wrap?.querySelector('iframe');    if (!iframe || event.source !== iframe.contentWindow) return;    const discussionURL = event.data?.giscus?.discussion?.url;    if (typeof discussionURL === 'string') {      try {        const url = new URL(discussionURL);        if (url.origin === 'https://github.com' && /^\/Oniums\/Oniums\.github\.io\/discussions\/\d+\/?$/i.test(url.pathname) && !url.username && !url.password) {          const link = document.getElementById('comment-manage');          if (link) link.href = url.origin + url.pathname;        }      } catch { /* 忽略无效元数据，保留当前文章的讨论搜索入口。 */ }    }    const error = event.data?.giscus?.error;    if (typeof error !== 'string' || error.includes('Discussion not found')) return;    wrap.hidden = true;    let note = document.getElementById('comment-service-status');    if (!note) {      note = document.createElement('p'); note.id = 'comment-service-status'; note.setAttribute('role', 'status');      note.textContent = '评论服务暂时不可用，可先通过上方链接前往 GitHub 讨论区。';      const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = '重新加载评论';      retry.addEventListener('click', reload);      note.append(' ', retry); wrap.parentElement.append(note);    }  });})();]]></content>
       
     </entry>
     
@@ -1580,17 +1754,6 @@
     
     
     <entry>
-      <title>标签</title>
-      <link href="/tags/index.html"/>
-      <url>/tags/index.html</url>
-      
-        <content type="html"><![CDATA[]]></content>
-      
-    </entry>
-    
-    
-    
-    <entry>
       <title>Source Reading</title>
       <link href="/source-reading/index.html"/>
       <url>/source-reading/index.html</url>
@@ -1602,11 +1765,11 @@
     
     
     <entry>
-      <title>DBG-001 从日志到协议阶段</title>
-      <link href="/debug/dbg-001/index.html"/>
-      <url>/debug/dbg-001/index.html</url>
+      <title>标签</title>
+      <link href="/tags/index.html"/>
+      <url>/tags/index.html</url>
       
-        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">DBG-001 · METHOD RECORD</span><h1>从日志到协议阶段</h1><p>调试记录的目标不是收集最多日志，而是找到最后一个明确成功阶段和第一个明确失败阶段。</p></div><h2 id="排查链"><a href="#排查链" class="headerlink" title="排查链"></a>排查链</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">现象</span><br><span class="line">  -&gt; 时间线</span><br><span class="line">  -&gt; 协议阶段</span><br><span class="line">  -&gt; 调用链</span><br><span class="line">  -&gt; 证据分级</span><br><span class="line">  -&gt; 最小验证</span><br><span class="line">  -&gt; 根因或剩余未知</span><br></pre></td></tr></table></figure><h2 id="证据分级"><a href="#证据分级" class="headerlink" title="证据分级"></a>证据分级</h2><ul><li>已证实：能由代码、日志、抓包或实验直接支持；</li><li>高概率推断：与多项证据一致，但还缺少决定性观察；</li><li>未知：当前信息不足，存在多个解释。</li></ul><h2 id="当前收获"><a href="#当前收获" class="headerlink" title="当前收获"></a>当前收获</h2><p>“请求已发送”“函数返回成功”和“对端应用已接受”是不同阶段。异步回调、工作队列和协议确认必须单独设置观察点。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/posts/debugging-with-an-evidence-chain/">嵌入式排障中的日志时间线与异步回调</a></li><li><a href="/debug/">Debug Diary</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DBG-001 从日志到协议阶段","description":"用时间线、调用链和证据分级定位嵌入式问题。","url":"https://oniums.github.io/debug/dbg-001/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/debug/dbg-001/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Debug Diary","url":"https://oniums.github.io/debug/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"debug"},{"@type":"PropertyValue","name":"status","value":"method-record"},{"@type":"PropertyValue","name":"evidence","value":"public-method-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
+        <content type="html"><![CDATA[]]></content>
       
     </entry>
     
@@ -1657,39 +1820,6 @@
     
     
     <entry>
-      <title>Failure-001 相似名词不等于相同协议</title>
-      <link href="/failures/failure-001/index.html"/>
-      <url>/failures/failure-001/index.html</url>
-      
-        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">FAILURE-001 · VERIFIED LESSON</span><h1>相似名词不等于相同协议</h1><p>跨协议学习时，名称相似很容易制造错误映射；真正应该对照的是层级、生命周期、安全目的和数据语义。</p></div><h2 id="错误倾向"><a href="#错误倾向" class="headerlink" title="错误倾向"></a>错误倾向</h2><p>看到 Node、Endpoint、Cluster、Commissioning 等共同词汇后，直接把 Matter 与 ZigBee 的流程和安全概念一一对应。</p><h2 id="被什么证据推翻"><a href="#被什么证据推翻" class="headerlink" title="被什么证据推翻"></a>被什么证据推翻</h2><p>分层对照显示：Matter 使用 IPv6、PASE、CASE 和 Fabric；ZigBee 使用 NWK、APS、BDB 和 Trust Center 模型。它们可以在业务语义上做映射，但不能互换消息、密钥或成功判断。</p><h2 id="可迁移经验"><a href="#可迁移经验" class="headerlink" title="可迁移经验"></a>可迁移经验</h2><p>先问“这个概念处在哪一层、解决什么问题、成功锚点是什么”，再建立跨协议对照表。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/posts/matter-zigbee-concept-mapping/">Matter 与 ZigBee 关系映射</a></li><li><a href="/failures/">Failure Museum</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Failure-001 相似名词不等于相同协议","description":"记录 Matter 与 ZigBee 概念类比的边界。","url":"https://oniums.github.io/failures/failure-001/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/failures/failure-001/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Failure Museum","url":"https://oniums.github.io/failures/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"failure"},{"@type":"PropertyValue","name":"status","value":"verified-lesson"},{"@type":"PropertyValue","name":"evidence","value":"public-protocol-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
-      
-    </entry>
-    
-    
-    
-    <entry>
-      <title>Failure-003 把协议层成功当成应用闭环</title>
-      <link href="/failures/failure-003/index.html"/>
-      <url>/failures/failure-003/index.html</url>
-      
-        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">FAILURE-003 · VERIFIED LESSON</span><h1>底层成功，不等于用户功能成功</h1><p>协议排障中最常见的错误之一，是把某一层的成功证据直接扩展成整个系统已经闭环。</p></div><h2 id="常见错误推理"><a href="#常见错误推理" class="headerlink" title="常见错误推理"></a>常见错误推理</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">有 MAC ACK       -&gt; 认为 ZCL 已处理</span><br><span class="line">Thread Attached  -&gt; 认为 Matter 已完成</span><br><span class="line">请求已发送       -&gt; 认为对端应用已接受</span><br><span class="line">配置已启用       -&gt; 认为运行时状态已切换</span><br></pre></td></tr></table></figure><h2 id="正确做法"><a href="#正确做法" class="headerlink" title="正确做法"></a>正确做法</h2><p>为每条链路分别设置成功锚点：</p><ul><li>链路层：ACK、重传和帧交付；</li><li>网络层：路由、地址和协议状态；</li><li>安全层：密钥、会话和解密结果；</li><li>应用层：Cluster、属性、命令或事件响应；</li><li>用户层：平台显示、控制闭环和持久状态。</li></ul><h2 id="可迁移经验"><a href="#可迁移经验" class="headerlink" title="可迁移经验"></a>可迁移经验</h2><p>结论应写成“已通过 A，在 B 前失败”，而不是笼统写“设备通信失败”。这样才能决定下一项最小实验。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/posts/debugging-with-an-evidence-chain/">从日志到协议阶段</a></li><li><a href="/posts/matter-thread-zigbee-layers/">Matter、Thread 与 ZigBee 分层</a></li><li><a href="/failures/">Failure Museum</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Failure-003 把协议层成功当成应用闭环","description":"记录从 MAC ACK、网络附着或配置成功误判为应用层闭环成功的常见错误。","url":"https://oniums.github.io/failures/failure-003/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/failures/failure-003/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Failure Museum","url":"https://oniums.github.io/failures/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"failure"},{"@type":"PropertyValue","name":"status","value":"verified-lesson"},{"@type":"PropertyValue","name":"evidence","value":"deidentified-technical-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
-      
-    </entry>
-    
-    
-    
-    <entry>
-      <title>Failure-002 构建缓存问题不一定是源码问题</title>
-      <link href="/failures/failure-002/index.html"/>
-      <url>/failures/failure-002/index.html</url>
-      
-        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">FAILURE-002 · VERIFIED LESSON</span><h1>构建缓存问题不一定是源码问题</h1><p>看到旧路径、旧产物或配置异常时，先区分“本次构建失败”和“旧生成物仍然存在”。</p></div><h2 id="错误倾向"><a href="#错误倾向" class="headerlink" title="错误倾向"></a>错误倾向</h2><p>把构建日志中的旧 SDK 路径直接归因于源码、工具链或 SDK 本身损坏，并立即修改产品代码。</p><h2 id="决定性检查"><a href="#决定性检查" class="headerlink" title="决定性检查"></a>决定性检查</h2><p>查看构建阶段、退出码、产物修改时间和 <code>CMakeCache.txt</code>。如果错误发生在配置阶段，编译器可能还没有处理任何产品源码。</p><h2 id="可迁移经验"><a href="#可迁移经验" class="headerlink" title="可迁移经验"></a>可迁移经验</h2><p>构建目录应按 SDK、Board 和构建类型隔离；缓存身份变化时优先重新配置明确的生成目录，而不是盲目改代码。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/debug/dbg-002/">Zephyr 构建仍引用旧 SDK</a></li><li><a href="/failures/">Failure Museum</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Failure-002 构建缓存问题不一定是源码问题","description":"记录如何把旧构建目录误认为源码或 SDK 故障。","url":"https://oniums.github.io/failures/failure-002/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/failures/failure-002/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Failure Museum","url":"https://oniums.github.io/failures/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"failure"},{"@type":"PropertyValue","name":"status","value":"verified-lesson"},{"@type":"PropertyValue","name":"evidence","value":"public-diagnostic-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
-      
-    </entry>
-    
-    
-    
-    <entry>
       <title>EXP-001 环境光传感器采样策略</title>
       <link href="/experiments/exp-001/index.html"/>
       <url>/experiments/exp-001/index.html</url>
@@ -1712,11 +1842,55 @@
     
     
     <entry>
+      <title>DBG-001 从日志到协议阶段</title>
+      <link href="/debug/dbg-001/index.html"/>
+      <url>/debug/dbg-001/index.html</url>
+      
+        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">DBG-001 · METHOD RECORD</span><h1>从日志到协议阶段</h1><p>调试记录的目标不是收集最多日志，而是找到最后一个明确成功阶段和第一个明确失败阶段。</p></div><h2 id="排查链"><a href="#排查链" class="headerlink" title="排查链"></a>排查链</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">现象</span><br><span class="line">  -&gt; 时间线</span><br><span class="line">  -&gt; 协议阶段</span><br><span class="line">  -&gt; 调用链</span><br><span class="line">  -&gt; 证据分级</span><br><span class="line">  -&gt; 最小验证</span><br><span class="line">  -&gt; 根因或剩余未知</span><br></pre></td></tr></table></figure><h2 id="证据分级"><a href="#证据分级" class="headerlink" title="证据分级"></a>证据分级</h2><ul><li>已证实：能由代码、日志、抓包或实验直接支持；</li><li>高概率推断：与多项证据一致，但还缺少决定性观察；</li><li>未知：当前信息不足，存在多个解释。</li></ul><h2 id="当前收获"><a href="#当前收获" class="headerlink" title="当前收获"></a>当前收获</h2><p>“请求已发送”“函数返回成功”和“对端应用已接受”是不同阶段。异步回调、工作队列和协议确认必须单独设置观察点。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/posts/debugging-with-an-evidence-chain/">嵌入式排障中的日志时间线与异步回调</a></li><li><a href="/debug/">Debug Diary</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DBG-001 从日志到协议阶段","description":"用时间线、调用链和证据分级定位嵌入式问题。","url":"https://oniums.github.io/debug/dbg-001/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/debug/dbg-001/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Debug Diary","url":"https://oniums.github.io/debug/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"debug"},{"@type":"PropertyValue","name":"status","value":"method-record"},{"@type":"PropertyValue","name":"evidence","value":"public-method-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
+      
+    </entry>
+    
+    
+    
+    <entry>
       <title>EXP-004 Poll Interval 与设备可达性</title>
       <link href="/experiments/exp-004/index.html"/>
       <url>/experiments/exp-004/index.html</url>
       
         <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">EXP-004 · DESIGN RECORD</span><h1>Poll Interval 变化是否真的改善可达性？</h1><p>低功耗设备可能在空闲时慢轮询、发生网络活动时快轮询。实验需要同时观察配置、运行时状态、电流和消息闭环。</p></div><h2 id="实验目的"><a href="#实验目的" class="headerlink" title="实验目的"></a>实验目的</h2><p>验证以下问题是否能够被独立证明：</p><ul><li>设备是否确实进入了低功耗终端模式；</li><li>空闲状态与活动状态是否使用不同 Poll Interval；</li><li>快速轮询是否缩短了消息到达延迟；</li><li>配置存在是否等于运行时状态机已经接管；</li><li>设备可达性是否最终闭环到应用响应。</li></ul><h2 id="测量矩阵"><a href="#测量矩阵" class="headerlink" title="测量矩阵"></a>测量矩阵</h2><table><thead><tr><th>阶段</th><th>必要观察</th></tr></thead><tbody><tr><td>构建</td><td>最终配置和相关符号</td></tr><tr><td>数据模型</td><td>设备是否暴露对应能力</td></tr><tr><td>运行时</td><td>Idle &#x2F; Active 状态切换</td></tr><tr><td>Thread</td><td>Poll Interval 实际变化</td></tr><tr><td>功耗</td><td>睡眠电流和唤醒波形</td></tr><tr><td>应用</td><td>请求、确认、响应和超时</td></tr></tbody></table><h2 id="当前结论"><a href="#当前结论" class="headerlink" title="当前结论"></a>当前结论</h2><p>静态配置只能证明“系统具备某项能力”，不能证明运行时已经动态切换。功耗尖峰也不能单独证明是哪一层设置了 Poll Interval。决定性实验应把设备日志、空口时间线和电流波形对齐。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/posts/thread-foundations/">Thread 基础概念</a></li><li><a href="/posts/wireshark-thread-packet-capture/">Wireshark + Thread 抓包</a></li><li><a href="/experiments/">Oniums Lab 实验记录</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"EXP-004 Poll Interval 与设备可达性","description":"区分低功耗设备的静态 Poll 配置、运行时快慢状态和最终可达性证据。","url":"https://oniums.github.io/experiments/exp-004/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/experiments/exp-004/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Experiment","url":"https://oniums.github.io/experiments/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"experiment"},{"@type":"PropertyValue","name":"status","value":"design-record"},{"@type":"PropertyValue","name":"evidence","value":"deidentified-technical-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>Failure-001 相似名词不等于相同协议</title>
+      <link href="/failures/failure-001/index.html"/>
+      <url>/failures/failure-001/index.html</url>
+      
+        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">FAILURE-001 · VERIFIED LESSON</span><h1>相似名词不等于相同协议</h1><p>跨协议学习时，名称相似很容易制造错误映射；真正应该对照的是层级、生命周期、安全目的和数据语义。</p></div><h2 id="错误倾向"><a href="#错误倾向" class="headerlink" title="错误倾向"></a>错误倾向</h2><p>看到 Node、Endpoint、Cluster、Commissioning 等共同词汇后，直接把 Matter 与 ZigBee 的流程和安全概念一一对应。</p><h2 id="被什么证据推翻"><a href="#被什么证据推翻" class="headerlink" title="被什么证据推翻"></a>被什么证据推翻</h2><p>分层对照显示：Matter 使用 IPv6、PASE、CASE 和 Fabric；ZigBee 使用 NWK、APS、BDB 和 Trust Center 模型。它们可以在业务语义上做映射，但不能互换消息、密钥或成功判断。</p><h2 id="可迁移经验"><a href="#可迁移经验" class="headerlink" title="可迁移经验"></a>可迁移经验</h2><p>先问“这个概念处在哪一层、解决什么问题、成功锚点是什么”，再建立跨协议对照表。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/posts/matter-zigbee-concept-mapping/">Matter 与 ZigBee 关系映射</a></li><li><a href="/failures/">Failure Museum</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Failure-001 相似名词不等于相同协议","description":"记录 Matter 与 ZigBee 概念类比的边界。","url":"https://oniums.github.io/failures/failure-001/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/failures/failure-001/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Failure Museum","url":"https://oniums.github.io/failures/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"failure"},{"@type":"PropertyValue","name":"status","value":"verified-lesson"},{"@type":"PropertyValue","name":"evidence","value":"public-protocol-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>Failure-002 构建缓存问题不一定是源码问题</title>
+      <link href="/failures/failure-002/index.html"/>
+      <url>/failures/failure-002/index.html</url>
+      
+        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">FAILURE-002 · VERIFIED LESSON</span><h1>构建缓存问题不一定是源码问题</h1><p>看到旧路径、旧产物或配置异常时，先区分“本次构建失败”和“旧生成物仍然存在”。</p></div><h2 id="错误倾向"><a href="#错误倾向" class="headerlink" title="错误倾向"></a>错误倾向</h2><p>把构建日志中的旧 SDK 路径直接归因于源码、工具链或 SDK 本身损坏，并立即修改产品代码。</p><h2 id="决定性检查"><a href="#决定性检查" class="headerlink" title="决定性检查"></a>决定性检查</h2><p>查看构建阶段、退出码、产物修改时间和 <code>CMakeCache.txt</code>。如果错误发生在配置阶段，编译器可能还没有处理任何产品源码。</p><h2 id="可迁移经验"><a href="#可迁移经验" class="headerlink" title="可迁移经验"></a>可迁移经验</h2><p>构建目录应按 SDK、Board 和构建类型隔离；缓存身份变化时优先重新配置明确的生成目录，而不是盲目改代码。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/debug/dbg-002/">Zephyr 构建仍引用旧 SDK</a></li><li><a href="/failures/">Failure Museum</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Failure-002 构建缓存问题不一定是源码问题","description":"记录如何把旧构建目录误认为源码或 SDK 故障。","url":"https://oniums.github.io/failures/failure-002/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/failures/failure-002/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Failure Museum","url":"https://oniums.github.io/failures/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"failure"},{"@type":"PropertyValue","name":"status","value":"verified-lesson"},{"@type":"PropertyValue","name":"evidence","value":"public-diagnostic-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>Failure-003 把协议层成功当成应用闭环</title>
+      <link href="/failures/failure-003/index.html"/>
+      <url>/failures/failure-003/index.html</url>
+      
+        <content type="html"><![CDATA[<div class="lab-record-header"><span class="lab-record-id">FAILURE-003 · VERIFIED LESSON</span><h1>底层成功，不等于用户功能成功</h1><p>协议排障中最常见的错误之一，是把某一层的成功证据直接扩展成整个系统已经闭环。</p></div><h2 id="常见错误推理"><a href="#常见错误推理" class="headerlink" title="常见错误推理"></a>常见错误推理</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">有 MAC ACK       -&gt; 认为 ZCL 已处理</span><br><span class="line">Thread Attached  -&gt; 认为 Matter 已完成</span><br><span class="line">请求已发送       -&gt; 认为对端应用已接受</span><br><span class="line">配置已启用       -&gt; 认为运行时状态已切换</span><br></pre></td></tr></table></figure><h2 id="正确做法"><a href="#正确做法" class="headerlink" title="正确做法"></a>正确做法</h2><p>为每条链路分别设置成功锚点：</p><ul><li>链路层：ACK、重传和帧交付；</li><li>网络层：路由、地址和协议状态；</li><li>安全层：密钥、会话和解密结果；</li><li>应用层：Cluster、属性、命令或事件响应；</li><li>用户层：平台显示、控制闭环和持久状态。</li></ul><h2 id="可迁移经验"><a href="#可迁移经验" class="headerlink" title="可迁移经验"></a>可迁移经验</h2><p>结论应写成“已通过 A，在 B 前失败”，而不是笼统写“设备通信失败”。这样才能决定下一项最小实验。</p><h2 id="关联内容"><a href="#关联内容" class="headerlink" title="关联内容"></a>关联内容</h2><ul><li><a href="/posts/debugging-with-an-evidence-chain/">从日志到协议阶段</a></li><li><a href="/posts/matter-thread-zigbee-layers/">Matter、Thread 与 ZigBee 分层</a></li><li><a href="/failures/">Failure Museum</a></li></ul><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Failure-003 把协议层成功当成应用闭环","description":"记录从 MAC ACK、网络附着或配置成功误判为应用层闭环成功的常见错误。","url":"https://oniums.github.io/failures/failure-003/","mainEntityOfPage":{"@type":"WebPage","@id":"https://oniums.github.io/failures/failure-003/"},"author":{"@type":"Person","name":"Oniums","url":"https://oniums.github.io/about/"},"isPartOf":{"@type":"CollectionPage","name":"Failure Museum","url":"https://oniums.github.io/failures/"},"additionalProperty":[{"@type":"PropertyValue","name":"contentType","value":"failure"},{"@type":"PropertyValue","name":"status","value":"verified-lesson"},{"@type":"PropertyValue","name":"evidence","value":"deidentified-technical-note"},{"@type":"PropertyValue","name":"privacy","value":"public"}]}</script>]]></content>
       
     </entry>
     
