@@ -1,5 +1,5 @@
 ---
-title: 给 WATCH FIT 4 写一个计数器 App
+title: WATCH FIT 4 自定义 App 开发与调测流程
 date: 2026-12-16 15:45:00
 categories:
   - 搭建教程
@@ -7,24 +7,24 @@ tags:
   - HarmonyOS
   - Lite Wearable
   - JavaScript
-description: 从 DevEco Studio 的 Lite Wearable 模板写起，做一个可以加一和清零的计数器。附页面代码、HAP 检查方法，以及只有 iPhone 时能做到哪一步。
+description: 用 DevEco Studio 的 Lite Wearable 模板做一个计数器，附首页源码、HAP 检查步骤和真机调测所需的手机与签名配置。
 ---
 
-给 WATCH FIT 4 写个自己用的小应用，我最先卡住的地方是手机。手表平时配着 iPhone 用，能在运动健康里看到应用市场，可自己编出来的 HAP 要从哪里装进去？
+WATCH FIT 4 使用 Lite Wearable 开发模板。这个例子用一个数字和两个按钮实现计数与清零，页面只涉及 HML、CSS 和 JavaScript。
 
-查完[轻量级智能穿戴开发指南](https://developer.huawei.com/consumer/cn/doc/lite-wearable-guides/lite-wearable-bpta-guide/)，我把手头的工作分成了两段。写页面、构建、检查打进包里的脚本，电脑上就能做。按这份指南安装调试包，还要准备一台**运行 HarmonyOS 5 以前版本的华为手机**。这里说的是手机的系统版本。
+开发和构建可以在电脑上完成。按[轻量级智能穿戴开发指南](https://developer.huawei.com/consumer/cn/doc/lite-wearable-guides/lite-wearable-bpta-guide/)安装调试包，还需要一台**运行 HarmonyOS 5 以前版本的华为手机**。这个版本要求针对手机。日常用 iPhone 配对手表的用户，可以先在电脑上完成页面开发和脚本测试。
 
-我先做了个计数器。点两下加一，再点清零，刚好能把布局、事件和数据绑定都试一遍。**这次实际跑到了电脑端的脚本测试，手表安装和触摸效果还没验证。**
+本次离线测试验证了计数器的点击逻辑。手动签名和安装步骤依据官方文档整理，尚未在手表上验证。
 
 <!-- more -->
 
-## 新建工程时找带 Lite 的模板
+## 创建 Lite Wearable 工程
 
 在[开发套件支持设备清单](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/support-device/)中搜索 WATCH FIT 4，可以在 Lite Wearable 一栏找到它。打开 DevEco Studio，新建工程时选 `[Lite]Empty Ability`，设备类型选 `Lite Wearable`。如果创建出来的首页是一个 `.ets` 文件，先回头核对模板，下面这个例子用的是 HML、CSS 和 JavaScript。
 
 保留模板生成的应用入口和配置。在 `config.json` 的 `module.js` 里找 `pages`，看看排在第一位的页面。下面假设它叫 `pages/index/index`。在工程里找到这组同名文件，直接改首页就够了。
 
-## 让两个按钮共用一个数字
+## 计数器首页
 
 可以[下载计数器首页的三个文件](/playground/lite-wearable/counter-page.zip)，放进新建工程的首页目录。压缩包里只有页面源码，项目配置和签名沿用自己的工程。
 
@@ -86,7 +86,7 @@ export default {
 
 用预览器打开首页，按 `+1 → +1 → 清零`，预期依次看到 `0 → 1 → 2 → 0`。如果首页还是模板原来的文字，先查 `pages` 指向的文件。按钮能显示但数字没变，就把 `onclick` 里的名字与 JS 方法逐个核对，再看改的是不是 `{{count}}` 绑定的字段。
 
-## HAP 里怎么找不到 index.js
+## 构建 HAP 并检查页面脚本
 
 用 DevEco Studio 的 Build 菜单构建 HAP，在模块的 `build/outputs` 下找这次生成的包。先留一份未签名产物做检查。下面这条命令用 Python 列出压缩包内的文件，把文件名换成实际路径即可。
 
@@ -94,13 +94,13 @@ export default {
 python -m zipfile -l counter-unsigned.hap
 ```
 
-我在 Windows 上还试了一条离线构建路径，用的是 [OpenHarmony 4.1 Release SDK](https://repo.huaweicloud.com/openharmony/os/4.1-Release/) 的 JS、ETS、toolchains 组件和 Hvigor 4.1.2。构建提示找不到 `sdk.dir` 时，我把当前进程的 `OHOS_BASE_SDK_HOME` 指向**包含 `11` 子目录的上一级目录**，这套组合才找到 SDK。这个目录名只对应这次实验，照着 IDE 模板做可以跳过这一步。
+Windows 离线构建使用了 [OpenHarmony 4.1 Release SDK](https://repo.huaweicloud.com/openharmony/os/4.1-Release/) 的 JS、ETS、toolchains 组件和 Hvigor 4.1.2。第一次构建提示找不到 `sdk.dir`。将当前进程的 `OHOS_BASE_SDK_HOME` 指向**包含 `11` 子目录的 SDK 根目录**后，构建成功。这个目录结构只在上述版本组合中验证过。
 
-那次生成的未签名 HAP 打开后只有一个 BIN。我把它和构建目录里的 BIN 逐字节比较，两份相同。再往里查，页面脚本和配置都封在 BIN 里。把编译后的脚本交给 SDK 附带的 JerryScript，模拟页面数据绑定并调用点击回调，读到了 `0、1、2、0`。
+这次生成的未签名 HAP 里只有一个 BIN，和构建目录里的 BIN 逐字节一致。页面脚本和配置都在 BIN 内。用 SDK 附带的 JerryScript 模拟页面数据绑定，依次调用两次加一和一次清零，计数从 `0` 变为 `1、2、0`。
 
-这一步能查出改错页面、打进旧脚本之类的问题。字有多大、按钮能不能点到、手表是否接受签名，仍然要拿到表上试。上面的页面代码为讲解重新整理过，离线构建用的是当时的计数器样例。
+离线构建用的是当时的计数器样例。文中整理后的代码也单独跑过点击回调。控件布局、触摸响应和签名校验仍需在手表上检查。
 
-## 有了调测手机，怎么把包送上手表
+## 注册调试设备、签名和安装
 
 下面按官方[注册调试设备](https://developer.huawei.com/consumer/cn/doc/App/agc-help-add-device-0000001946142249/)里“运动手表”的步骤和[安装说明](https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/app-debugging-faq-0005/)整理。
 
@@ -110,4 +110,4 @@ python -m zipfile -l counter-unsigned.hap
 4. 把这次生成的**已签名 HAP** 复制到手机的 `/sdcard/haps/` 目录。打开应用调测助手，确认当前连接的表，进入“应用管理”选择安装包。
 5. 从手表应用列表启动计数器。再点两次加一、一次清零。接着连点到两位数，看看数字有没有被裁掉，也留意一次点击会不会加两次。
 
-如果手边只有 iPhone，可以先把前三个页面文件和电脑上的构建结果留好。[应用市场说明](https://consumer.huawei.com/cn/support/content/zh-cn15903440/)讲的是已经上架的应用。要判断自己的调试包能不能装，我会先在调测助手里找这块表的 UDID。这个入口还没找到，反复改页面代码也解决不了安装问题。
+[运动健康的应用市场](https://consumer.huawei.com/cn/support/content/zh-cn15903440/)提供已上架的应用。自行构建的调试包需要在应用调测助手里安装。如果助手里没有显示手表型号和 UDID，先核对手机系统版本、配对状态和当前连接的设备。

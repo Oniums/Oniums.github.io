@@ -15,6 +15,13 @@
 - Explicit draft-only, outline-only, review-only or no-push requests override the standing publication authorization. If unrelated local commits or edits would be published, stop at that specific boundary and report it; do not publish them incidentally.
 - In the final response, distinguish local draft, checks passed, committed, pushed, and live verification. Do not label a local build as published.
 
+## Article Style
+
+- 技术文章直接写主题、现象、操作和结果。标题和小标题用陈述式短语，摘要给出具体内容，开头从实际场景或已核实的结果写起。
+- 不用虚空问话、自问自答、反问或悬念引出下文。不替读者提问，不编造对白、第一人称经历、习惯或心理活动。缺少证据时直接说明未验证的部分。
+- 教程给出可执行的步骤和预期结果。排障记录写清触发条件、证据和结论。区分演示数据、仿真结果与实机观察。
+- 发布前逐篇复核本次改动的标题、摘要、导语、小标题、正文、结尾、分镜和封面。检查问号以及“为什么”“怎么办”“怎么会”“你可能会问”等无问号设问，改写整句，不能只删问号。保留代码、URL 和必要的原文引用。同步核对首页、搜索、订阅和动画中的文案。
+
 ## Content And Verification
 
 - Keep public content within the privacy boundaries in `README.md`. Do not copy raw work logs, confidential source material, credentials, device identifiers, or private filesystem links into public articles.

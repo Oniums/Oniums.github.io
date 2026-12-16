@@ -20,7 +20,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/zigbee-firmware-simulation-ias-zone/</loc>
+    <loc>https://oniums.github.io/posts/curl-proxy-environment-case/</loc>
     
     <lastmod>2026-12-16</lastmod>
     
@@ -38,7 +38,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/curl-proxy-environment-case/</loc>
+    <loc>https://oniums.github.io/posts/watch-fit-4-lite-wearable-app/</loc>
     
     <lastmod>2026-12-16</lastmod>
     
@@ -47,7 +47,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/watch-fit-4-lite-wearable-app/</loc>
+    <loc>https://oniums.github.io/posts/zigbee-firmware-simulation-ias-zone/</loc>
     
     <lastmod>2026-12-16</lastmod>
     
@@ -164,6 +164,15 @@
   </url>
   
   <url>
+    <loc>https://oniums.github.io/posts/zigbee-foundations/</loc>
+    
+    <lastmod>2026-12-12</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://oniums.github.io/posts/zigbee-network-joining-flow/</loc>
     
     <lastmod>2026-12-12</lastmod>
@@ -174,15 +183,6 @@
   
   <url>
     <loc>https://oniums.github.io/posts/zigbee-security-key-scope/</loc>
-    
-    <lastmod>2026-12-12</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/posts/zigbee-foundations/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -299,7 +299,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/smartthings-edge-driver-channel-invitation-workflow/</loc>
+    <loc>https://oniums.github.io/posts/obsidian-github-private-knowledge-base/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -308,7 +308,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/obsidian-github-private-knowledge-base/</loc>
+    <loc>https://oniums.github.io/posts/smartthings-edge-driver-channel-invitation-workflow/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -335,7 +335,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/alexa-thread-network-key-prompt-analysis/</loc>
+    <loc>https://oniums.github.io/posts/ai-firmware-closed-loop-workflow/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -344,7 +344,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/ai-firmware-closed-loop-workflow/</loc>
+    <loc>https://oniums.github.io/posts/alexa-thread-network-key-prompt-analysis/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -362,7 +362,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/ble-gatt-connection-basics/</loc>
+    <loc>https://oniums.github.io/posts/apple-home-dual-fabric-commissioning-log-analysis/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -371,7 +371,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/posts/apple-home-dual-fabric-commissioning-log-analysis/</loc>
+    <loc>https://oniums.github.io/posts/ble-gatt-connection-basics/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -443,6 +443,15 @@
   </url>
   
   <url>
+    <loc>https://oniums.github.io/debug/dbg-001/</loc>
+    
+    <lastmod>2026-12-12</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://oniums.github.io/debug/dbg-002/</loc>
     
     <lastmod>2026-12-12</lastmod>
@@ -471,15 +480,6 @@
   
   <url>
     <loc>https://oniums.github.io/experiments/exp-002/</loc>
-    
-    <lastmod>2026-12-12</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/debug/dbg-001/</loc>
     
     <lastmod>2026-12-12</lastmod>
     
@@ -704,7 +704,42 @@
 
   
   <url>
+    <loc>https://oniums.github.io/tags/ai/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/telink/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/zephyr/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
     <loc>https://oniums.github.io/tags/matter/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/%E4%B8%B2%E5%8F%A3%E8%B0%83%E8%AF%95/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/%E8%87%AA%E5%8A%A8%E5%8C%96%E6%B5%8B%E8%AF%95/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -739,41 +774,6 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/tags/ai/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/telink/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/zephyr/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/%E4%B8%B2%E5%8F%A3%E8%B0%83%E8%AF%95/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/%E8%87%AA%E5%8A%A8%E5%8C%96%E6%B5%8B%E8%AF%95/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
     <loc>https://oniums.github.io/tags/%E4%BD%8E%E5%8A%9F%E8%80%97/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -796,6 +796,20 @@
   
   <url>
     <loc>https://oniums.github.io/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/apple-home/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/fabric/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -831,20 +845,6 @@
   
   <url>
     <loc>https://oniums.github.io/tags/%E5%85%A5%E9%97%A8/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/apple-home/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/fabric/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -1047,20 +1047,6 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/tags/dns-sd/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/pase/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
     <loc>https://oniums.github.io/tags/pki/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -1076,6 +1062,20 @@
   
   <url>
     <loc>https://oniums.github.io/tags/case/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/dns-sd/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/pase/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -1166,34 +1166,6 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/tags/%E4%B8%B2%E5%8F%A3/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/web-serial/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/mcuscope/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/%E6%B5%8B%E8%AF%95%E8%87%AA%E5%8A%A8%E5%8C%96/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
     <loc>https://oniums.github.io/tags/%E5%9B%BA%E4%BB%B6%E6%9E%84%E5%BB%BA/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -1222,6 +1194,55 @@
   </url>
   
   <url>
+    <loc>https://oniums.github.io/tags/%E4%B8%B2%E5%8F%A3/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/web-serial/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/mcuscope/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/%E6%B5%8B%E8%AF%95%E8%87%AA%E5%8A%A8%E5%8C%96/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/obsidian/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/github/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/%E7%9F%A5%E8%AF%86%E7%AE%A1%E7%90%86/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
     <loc>https://oniums.github.io/tags/smartthings/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -1244,27 +1265,6 @@
   
   <url>
     <loc>https://oniums.github.io/tags/cli/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/obsidian/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/github/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/%E7%9F%A5%E8%AF%86%E7%AE%A1%E7%90%86/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -1404,6 +1404,27 @@
   </url>
   
   <url>
+    <loc>https://oniums.github.io/tags/ieee-802-15-4/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/zcl/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://oniums.github.io/tags/mesh/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
     <loc>https://oniums.github.io/tags/bdb/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -1439,21 +1460,7 @@
   </url>
   
   <url>
-    <loc>https://oniums.github.io/tags/ieee-802-15-4/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/zcl/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/mesh/</loc>
+    <loc>https://oniums.github.io/tags/zigbee2mqtt/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -1461,13 +1468,6 @@
   
   <url>
     <loc>https://oniums.github.io/tags/touchlink/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://oniums.github.io/tags/zigbee2mqtt/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -1483,14 +1483,14 @@
 
   
   <url>
-    <loc>https://oniums.github.io/categories/%E6%97%A0%E7%BA%BF%E5%8D%8F%E8%AE%AE/</loc>
+    <loc>https://oniums.github.io/categories/%E6%90%AD%E5%BB%BA%E6%95%99%E7%A8%8B/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
-    <loc>https://oniums.github.io/categories/%E6%90%AD%E5%BB%BA%E6%95%99%E7%A8%8B/</loc>
+    <loc>https://oniums.github.io/categories/%E6%97%A0%E7%BA%BF%E5%8D%8F%E8%AE%AE/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
